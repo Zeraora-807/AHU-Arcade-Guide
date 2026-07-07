@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="安徽大学龙河校区附近舞萌机厅地图、机台信息与路线查询。">
+    <meta name="theme-color" content="#eaf3ff">
+
+    <title>How to Maimai in AHU (Longhe)</title>
+
+    <link rel="icon" type="image/png" href="/logo.png">
+    <link rel="apple-touch-icon" href="/logo.png">
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+
+  <body data-mobile-view="list">
+    <header class="mobile-topbar glass">
+      <div class="mobile-topbar-copy">
+        <p id="mobileViewEyebrow">安徽大学龙河校区</p>
+        <h2 id="mobileViewTitle">机厅列表</h2>
+      </div>
+
+      <button
+        id="mobileJumpBtn"
+        class="mobile-jump-button"
+        type="button"
+      >
+        地图
+      </button>
+    </header>
+
+    <main class="shell">
+      <aside
+        class="sidebar glass"
+        aria-label="机厅筛选与列表"
+      >
+        <div class="sidebar-head">
+          <div class="brand">
+            <span class="brand-mark">
+              <img src="/logo.png" alt="">
+            </span>
+
+            <div>
+              <h1>How to Maimai in AHU (Longhe)</h1>
+              <p>Collected by Genarch</p>
+            </div>
+          </div>
+
+        <div class="sidebar-account-entry">
+        <a class="account-entry-button" href="/account.html">
+            <span aria-hidden="true">☻</span>
+            <span>登录 / 访问账户</span>
+        </a>
+        </div>
+
+          <label class="search">
+            <span>搜索</span>
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="机厅 / 商场 / 标签"
+              autocomplete="off"
+            >
+          </label>
+
+          <div
+            class="filters"
+            id="filters"
+            aria-label="区域筛选"
+          ></div>
+        </div>
+
+        <div
+          class="arcade-list"
+          id="arcadeList"
+          aria-label="机厅列表"
+        ></div>
+      </aside>
+
+      <section
+        class="content"
+        aria-label="地图与机厅详情"
+      >
+        <div class="map-wrap glass">
+          <div
+            id="map"
+            class="map"
+            role="region"
+            aria-label="机厅地图"
+          ></div>
+
+          <button
+            id="mobileMapPeek"
+            class="mobile-map-peek hidden"
+            type="button"
+          >
+            <span class="peek-eyebrow">当前机厅</span>
+            <strong id="mobileMapPeekTitle">未选择</strong>
+            <span id="mobileMapPeekMeta">点击查看详情</span>
+          </button>
+
+          <div class="map-toolbar">
+            <button
+              id="locateBtn"
+              class="icon-button"
+              type="button"
+              title="回到龙河校区"
+              aria-label="回到龙河校区"
+            >
+              ⌂
+            </button>
+          </div>
+        </div>
+
+        <article
+          class="detail glass"
+          id="detail"
+          aria-live="polite"
+        ></article>
+
+        <section
+          class="user-view glass"
+          id="userView"
+          aria-label="用户中心"
+        >
+          <div id="mobileAccountMount"></div>
+        </section>
+      </section>
+    </main>
+
+    <nav
+      class="mobile-nav"
+      aria-label="手机端视图切换"
+    >
+      <button
+        class="mobile-nav-item active"
+        type="button"
+        data-mobile-view="list"
+        aria-label="机厅列表"
+      >
+        <span class="mobile-nav-icon" aria-hidden="true">☰</span>
+        <span>列表</span>
+      </button>
+
+      <button
+        class="mobile-nav-item"
+        type="button"
+        data-mobile-view="map"
+        aria-label="地图"
+      >
+        <span class="mobile-nav-icon" aria-hidden="true">◇</span>
+        <span>地图</span>
+      </button>
+
+      <button
+        class="mobile-nav-item"
+        type="button"
+        data-mobile-view="detail"
+        aria-label="机厅详情"
+      >
+        <span class="mobile-nav-icon" aria-hidden="true">○</span>
+        <span>详情</span>
+      </button>
+
+      <button
+        class="mobile-nav-item"
+        type="button"
+        data-mobile-view="user"
+        aria-label="用户"
+      >
+        <span class="mobile-nav-icon" aria-hidden="true">☻</span>
+        <span>用户</span>
+      </button>
+    </nav>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/account.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="How to Maimai in AHU 管理后台。">
+    <meta name="theme-color" content="#eaf3ff">
+
+    <title>How to Maimai in AHU (Longhe) Admin</title>
+
+    <link rel="icon" type="image/png" href="/logo.png">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+
+  <body class="admin-body">
+    <main
+      class="admin-shell glass"
+      aria-labelledby="adminTitle"
+    >
+      <header class="admin-head">
+        <div>
+          <h1 id="adminTitle">机厅管理</h1>
+          <p>可视化编辑，保存后立即更新前台数据。</p>
+        </div>
+
+        <div class="admin-actions">
+          <a class="ghost-button" href="/">查看前台</a>
+
+          <button
+            id="logoutBtn"
+            class="ghost-button hidden"
+            type="button"
+          >
+            退出
+          </button>
+        </div>
+      </header>
+
+      <section
+        id="loginForm"
+        class="admin-auth-panel"
+        aria-labelledby="loginTitle"
+      >
+        <div>
+          <strong id="loginTitle">管理员入口</strong>
+          <p>使用 admin 或 contributor 账号进入后台。</p>
+        </div>
+
+        <form class="admin-auth-form">
+          <label>
+            <span>账号</span>
+            <input
+              name="username"
+              autocomplete="username"
+              required
+            >
+          </label>
+
+          <label>
+            <span>密码</span>
+            <input
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            >
+          </label>
+
+          <button type="submit">进入后台</button>
+        </form>
+
+        <p
+          id="loginMsg"
+          class="form-message"
+          role="status"
+          aria-live="polite"
+        ></p>
+      </section>
+
+      <section
+        id="managerPanel"
+        class="manager-panel hidden"
+      >
+        <aside
+          class="manager-list"
+          aria-label="机厅列表"
+        >
+          <div class="manager-list-head">
+            <strong>机厅列表</strong>
+            <button id="addBtn" type="button">新增</button>
+          </div>
+
+          <div
+            id="arcadeAdminList"
+            class="admin-arcade-list"
+          ></div>
+        </aside>
+
+        <div class="admin-workbench">
+          <section
+            class="user-panel"
+            aria-labelledby="userManageTitle"
+          >
+            <div class="manager-list-head">
+              <strong id="userManageTitle">账号管理</strong>
+
+              <span
+                id="userMsg"
+                class="form-message"
+                role="status"
+                aria-live="polite"
+              ></span>
+            </div>
+
+            <form id="userForm" class="user-form">
+              <input
+                name="username"
+                aria-label="用户名"
+                placeholder="用户名"
+                autocomplete="off"
+              >
+
+              <input
+                name="password"
+                aria-label="密码"
+                type="password"
+                placeholder="密码（至少 8 位）"
+                autocomplete="new-password"
+              >
+
+              <input
+                name="email"
+                aria-label="邮箱"
+                type="email"
+                placeholder="邮箱（可选）"
+                autocomplete="off"
+              >
+
+              <select
+                name="role"
+                aria-label="账号角色"
+              >
+                <option value="user">普通账号</option>
+                <option value="admin">管理员</option>
+                <option value="contributor">维护者</option>
+              </select>
+
+              <button type="submit">创建</button>
+            </form>
+
+            <div id="userList" class="user-list"></div>
+          </section>
+
+          <section
+            id="settingsPanel"
+            class="settings-panel hidden"
+          >
+            <div class="manager-list-head">
+              <strong>维护者配置</strong>
+
+              <span
+                id="settingsMsg"
+                class="form-message"
+                role="status"
+                aria-live="polite"
+              ></span>
+            </div>
+
+            <form
+              id="settingsForm"
+              class="settings-form"
+            >
+              <label>
+                <span>百度 JS API AK</span>
+                <input
+                  name="baiduMapAk"
+                  autocomplete="off"
+                >
+              </label>
+
+              <label>
+                <span>百度 Web API AK</span>
+                <input
+                  name="baiduRouteAk"
+                  autocomplete="off"
+                  placeholder="********"
+                >
+              </label>
+
+              <label>
+                <span>坐标类型</span>
+                <select name="baiduCoordType">
+                  <option value="wgs84">wgs84</option>
+                  <option value="gcj02">gcj02</option>
+                  <option value="bd09ll">bd09ll</option>
+                </select>
+              </label>
+
+              <label>
+                <span>SMTP Host</span>
+                <input
+                  name="smtpHost"
+                  placeholder="smtp.office365.com"
+                >
+              </label>
+
+              <label>
+                <span>SMTP Port</span>
+                <input
+                  name="smtpPort"
+                  type="number"
+                  min="1"
+                  max="65535"
+                  placeholder="587"
+                >
+              </label>
+
+              <label class="check-row">
+                <input
+                  name="smtpSecure"
+                  type="checkbox"
+                >
+                <span>SMTP SSL 直连</span>
+              </label>
+
+              <label>
+                <span>SMTP 发信邮箱</span>
+                <input
+                  name="smtpUser"
+                  type="email"
+                  autocomplete="off"
+                >
+              </label>
+
+              <label>
+                <span>SMTP 授权码</span>
+                <input
+                  name="smtpPass"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="********"
+                >
+              </label>
+
+              <label>
+                <span>From 邮箱</span>
+                <input
+                  name="smtpFrom"
+                  type="email"
+                  autocomplete="off"
+                >
+              </label>
+
+              <label>
+                <span>IMAP Host</span>
+                <input
+                  name="imapHost"
+                  placeholder="outlook.office365.com"
+                >
+              </label>
+
+              <label>
+                <span>IMAP Port</span>
+                <input
+                  name="imapPort"
+                  type="number"
+                  min="1"
+                  max="65535"
+                  placeholder="993"
+                >
+              </label>
+
+              <label>
+                <span>IMAP 账号</span>
+                <input
+                  name="imapUser"
+                  type="email"
+                  autocomplete="off"
+                >
+              </label>
+
+              <label>
+                <span>IMAP 密码/应用密码</span>
+                <input
+                  name="imapPass"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="********"
+                >
+              </label>
+
+              <label>
+                <span>允许注册的邮箱域名</span>
+                <input
+                  name="allowedEmailDomains"
+                  placeholder="outlook.com, hotmail.com, live.com"
+                >
+              </label>
+
+              <label class="wide">
+                <span>指定邮箱白名单（可选）</span>
+                <textarea
+                  name="allowedRegistrationEmails"
+                  rows="3"
+                ></textarea>
+              </label>
+
+              <label class="check-row">
+                <input
+                  name="registrationEnabled"
+                  type="checkbox"
+                >
+                <span>开启邮箱验证注册</span>
+              </label>
+
+              <button type="submit">
+                保存维护配置
+              </button>
+            </form>
+          </section>
+
+          <form
+            id="arcadeForm"
+            class="arcade-form"
+          >
+            <section class="geo-panel">
+              <div class="geo-head">
+                <strong>百度搜索定位</strong>
+
+                <span
+                  id="geoSearchMsg"
+                  class="form-message"
+                  role="status"
+                  aria-live="polite"
+                ></span>
+              </div>
+
+              <div class="geo-toolbar">
+                <input
+                  id="geoKeyword"
+                  type="search"
+                  aria-label="位置搜索关键词"
+                  placeholder="输入机厅名、商场名或详细地址"
+                >
+
+                <button
+                  id="geoSearchBtn"
+                  type="button"
+                >
+                  搜索位置
+                </button>
+              </div>
+
+              <div
+                id="geoResults"
+                class="geo-results hidden"
+                aria-live="polite"
+              ></div>
+            </section>
+
+            <div class="form-grid">
+              <label>
+                <span>机厅名称</span>
+                <input name="name" required>
+              </label>
+
+              <label>
+                <span>区域</span>
+                <input name="district">
+              </label>
+
+              <label class="wide">
+                <span>地址</span>
+                <input name="address" required>
+              </label>
+
+              <label>
+                <span>纬度 lat</span>
+                <input
+                  name="lat"
+                  type="number"
+                  step="0.000001"
+                  inputmode="decimal"
+                  required
+                >
+              </label>
+
+              <label>
+                <span>经度 lng</span>
+                <input
+                  name="lng"
+                  type="number"
+                  step="0.000001"
+                  inputmode="decimal"
+                  required
+                >
+              </label>
+
+              <label>
+                <span>距离</span>
+                <input name="distance">
+              </label>
+
+              <label>
+                <span>机台数</span>
+                <input
+                  name="machines"
+                  type="number"
+                  min="0"
+                  max="99"
+                >
+              </label>
+
+              <label>
+                <span>状态</span>
+                <input name="status">
+              </label>
+
+              <label>
+                <span>价格</span>
+                <input name="price">
+              </label>
+
+              <label>
+                <span>营业时间</span>
+                <input name="hours">
+              </label>
+
+              <label class="wide">
+                <span>标签（用逗号分隔）</span>
+                <input name="tags">
+              </label>
+
+              <label class="wide">
+                <span>备注</span>
+                <textarea
+                  name="note"
+                  rows="4"
+                ></textarea>
+              </label>
+            </div>
+
+            <div class="editor-toolbar">
+              <button
+                id="saveBtn"
+                type="submit"
+              >
+                保存修改
+              </button>
+
+              <button
+                id="deleteBtn"
+                type="button"
+                class="ghost-button"
+              >
+                删除当前机厅
+              </button>
+
+              <button
+                id="toggleJsonBtn"
+                type="button"
+                class="ghost-button"
+              >
+                高级 JSON
+              </button>
+            </div>
+
+            <p
+              id="saveMsg"
+              class="form-message"
+              role="status"
+              aria-live="polite"
+            ></p>
+
+            <section
+              id="jsonTools"
+              class="json-tools hidden"
+            >
+              <div class="editor-toolbar">
+                <button
+                  id="syncJsonBtn"
+                  type="button"
+                  class="ghost-button"
+                >
+                  从表单同步到 JSON
+                </button>
+
+                <button
+                  id="applyJsonBtn"
+                  type="button"
+                  class="ghost-button"
+                >
+                  应用 JSON 到表单
+                </button>
+              </div>
+
+              <textarea
+                id="jsonEditor"
+                spellcheck="false"
+                aria-label="JSON 编辑器"
+              ></textarea>
+            </section>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <script src="/admin.js"></script>
+  </body>
+</html>

@@ -1,0 +1,38 @@
+﻿services:
+  maimai:
+    build: .
+    container_name: maimai
+    restart: unless-stopped
+
+    expose:
+      - "4080"
+
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4080
+      TRUST_PROXY: "true"
+      HTTPS_ONLY: "true"
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
+      OWNER_BOOTSTRAP_PASSWORD: ${OWNER_BOOTSTRAP_PASSWORD:-}
+      PASSWORD_ITERATIONS: ${PASSWORD_ITERATIONS:-600000}
+      BAIDU_MAP_AK: ${BAIDU_MAP_AK:-}
+      BAIDU_ROUTE_AK: ${BAIDU_ROUTE_AK:-}
+      BAIDU_COORD_TYPE: ${BAIDU_COORD_TYPE:-wgs84}
+      SMTP_HOST: ${SMTP_HOST:-smtp.office365.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+
+    volumes:
+      - ./data:/app/data
+
+    networks:
+      - website_default
+
+networks:
+  website_default:
+    external: true
+
