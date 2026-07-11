@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const net = require("net");
 const tls = require("tls");
 const { URL } = require("url");
+const maijRoutes = require("./lib/maij-routes");
 
 function readLocalConfig() {
   try {
@@ -35,7 +36,8 @@ function runtimeConfig() {
     imapPass: process.env.IMAP_PASS || cfg.imapPass || "",
     registrationEnabled: process.env.REGISTRATION_ENABLED ? process.env.REGISTRATION_ENABLED !== "false" : cfg.registrationEnabled !== false,
     allowedEmailDomains: Array.isArray(cfg.allowedEmailDomains) ? cfg.allowedEmailDomains : ["outlook.com", "hotmail.com", "live.com"],
-    allowedRegistrationEmails: Array.isArray(cfg.allowedRegistrationEmails) ? cfg.allowedRegistrationEmails : []
+    allowedRegistrationEmails: Array.isArray(cfg.allowedRegistrationEmails) ? cfg.allowedRegistrationEmails : [],
+    maijToken: process.env.MAIJ_TOKEN || cfg.maijToken || ""
   };
 }
 
@@ -947,6 +949,14 @@ function maybeUpgradePassword(user, plainPassword) {
 }
 
 async function handleApi(req, res, url) {
+  // MaiJ 人数 / 公告 / 趋势 / 地铁 / 收藏 / 统计 路由分发
+  if (url.pathname.startsWith("/api/maij/") || url.pathname.startsWith("/api/favorites") || url.pathname === "/api/me/stats") {
+    return maijRoutes.handle(req, res, url, {
+      json, requireSession, assertCsrf, readJsonBody, runtimeConfig, appendAudit,
+      readArcades, readComments
+    });
+  }
+
   if (url.pathname === "/api/config" && req.method === "GET") {
     const cfg = runtimeConfig();
     return json(res, 200, {
@@ -956,7 +966,8 @@ async function handleApi(req, res, url) {
       coordinateType: cfg.baiduCoordType,
       routeLimit: { cooldownSeconds: ROUTE_COOLDOWN_SECONDS, authenticatedCooldownSeconds: AUTH_ROUTE_COOLDOWN_SECONDS, perHour: 10 },
       registration: { enabled: cfg.registrationEnabled, allowedEmailDomains: cfg.allowedEmailDomains },
-      home: { lat: AHU_ORIGIN.lat, lng: AHU_ORIGIN.lng }
+      home: { lat: AHU_ORIGIN.lat, lng: AHU_ORIGIN.lng },
+      maijAvailable: Boolean(cfg.maijToken)
     });
   }
 
@@ -1016,7 +1027,14 @@ async function handleApi(req, res, url) {
   }
 
   if (url.pathname === "/api/arcades" && req.method === "GET") {
-    return json(res, 200, readArcades());
+    const arcades = readArcades();
+    const withDistance = arcades.map((item) => ({
+      ...item,
+      distanceKm: Number.isFinite(item.lat) && Number.isFinite(item.lng)
+        ? Number(haversineKm(AHU_ORIGIN, item).toFixed(2))
+        : null
+    }));
+    return json(res, 200, withDistance);
   }
 
   if (url.pathname === "/api/comments" && req.method === "GET") {

@@ -1,0 +1,17 @@
+{
+  "users": [
+    {
+      "id": "67a31b1e-5a93-4fa6-9687-998ea81435f3",
+      "username": "Genarch",
+      "role": "contributor",
+      "protected": true,
+      "email": "",
+      "avatar": "/logo.png",
+      "salt": "iEqsqLPlKCDh9wP21v7AHg",
+      "passwordHash": "JMnWgP0R3-djZGWQgdCela0cXlvhgGr8AXaMMsgOt18",
+      "passwordIterations": 600000,
+      "createdAt": "2026-07-10T18:07:08.313Z",
+      "updatedAt": "2026-07-10T18:07:08.315Z"
+    }
+  ]
+}
