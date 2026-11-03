@@ -1,184 +1,239 @@
 <!doctype html>
-<html lang="zh-CN">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="description" content="安徽大学龙河校区附近舞萌机厅地图、机台信息与路线查询。">
-    <meta name="theme-color" content="#eaf3ff">
+<html lang="zh-CN" class="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>How to Maimai in AHU</title>
+  <link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div id="app">
+    <header id="hdr"><h1 id="pageTitle">机厅列表</h1></header>
 
-    <title>How to Maimai in AHU (Longhe)</title>
-
-    <link rel="icon" type="image/png" href="/logo.png">
-    <link rel="apple-touch-icon" href="/logo.png">
-    <link
-      rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    >
-    <link rel="stylesheet" href="/styles.css">
-  </head>
-
-  <body data-mobile-view="list">
-    <header class="mobile-topbar glass">
-      <div class="mobile-topbar-copy">
-        <p id="mobileViewEyebrow">安徽大学龙河校区</p>
-        <h2 id="mobileViewTitle">机厅列表</h2>
-      </div>
-
-      <button
-        id="mobileJumpBtn"
-        class="mobile-jump-button"
-        type="button"
-      >
-        地图
-      </button>
-    </header>
-
-    <main class="shell">
-      <aside
-        class="sidebar glass"
-        aria-label="机厅筛选与列表"
-      >
-        <div class="sidebar-head">
-          <div class="brand">
-            <span class="brand-mark">
-              <img src="/logo.png" alt="">
-            </span>
-
-            <div>
-              <h1>How to Maimai in AHU (Longhe)</h1>
-              <p>Collected by Genarch</p>
-            </div>
-          </div>
-
-        <div class="sidebar-account-entry">
-        <a class="account-entry-button" href="/account.html">
-            <span aria-hidden="true">☻</span>
-            <span>登录 / 访问账户</span>
-        </a>
+    <div id="ctn">
+      <!-- 视图：机厅列表 -->
+      <section class="view" data-view="arcade-list">
+        <div class="f jcb aic mb3">
+          <span class="t2">排序方式</span>
+          <span class="t3" id="arcadeTotal">共0家</span>
         </div>
+        <div class="sort-toggle" id="sortToggle">
+          <button class="stb" data-act="true" data-sort="total">总人数</button>
+          <button class="stb" data-sort="mai">舞萌</button>
+          <button class="stb" data-sort="chu">中二</button>
+          <button class="stb" data-sort="distance">按距离</button>
+        </div>
+        <div class="f fc g2" id="arcadeList"></div>
+      </section>
 
-          <label class="search">
-            <span>搜索</span>
-            <input
-              id="searchInput"
-              type="search"
-              placeholder="机厅 / 商场 / 标签"
-              autocomplete="off"
-            >
+      <!-- 视图：人数查询 -->
+      <section class="view" data-view="people-count">
+        <div class="card p3 mb3">
+          <label class="lbl">
+            <span class="icon w3 h3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+            搜索机厅
           </label>
-
-          <div
-            class="filters"
-            id="filters"
-            aria-label="区域筛选"
-          ></div>
-        </div>
-
-        <div
-          class="arcade-list"
-          id="arcadeList"
-          aria-label="机厅列表"
-        ></div>
-      </aside>
-
-      <section
-        class="content"
-        aria-label="地图与机厅详情"
-      >
-        <div class="map-wrap glass">
-          <div
-            id="map"
-            class="map"
-            role="region"
-            aria-label="机厅地图"
-          ></div>
-
-          <button
-            id="mobileMapPeek"
-            class="mobile-map-peek hidden"
-            type="button"
-          >
-            <span class="peek-eyebrow">当前机厅</span>
-            <strong id="mobileMapPeekTitle">未选择</strong>
-            <span id="mobileMapPeekMeta">点击查看详情</span>
-          </button>
-
-          <div class="map-toolbar">
-            <button
-              id="locateBtn"
-              class="icon-button"
-              type="button"
-              title="回到龙河校区"
-              aria-label="回到龙河校区"
-            >
-              ⌂
+          <div class="rel">
+            <input type="text" class="inp" id="peopleSearch" placeholder="输入机厅名称..." style="padding-right:36px">
+            <button class="ic-btn" id="peopleSearchBtn">
+              <span class="icon w4 h4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
             </button>
           </div>
         </div>
-
-        <article
-          class="detail glass"
-          id="detail"
-          aria-live="polite"
-        ></article>
-
-        <section
-          class="user-view glass"
-          id="userView"
-          aria-label="用户中心"
-        >
-          <div id="mobileAccountMount"></div>
-        </section>
+        <div class="card p3 mb3">
+          <label class="lbl">
+            <span class="icon w3 h3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+            选择机厅
+          </label>
+          <select class="sel" id="peopleSelect"></select>
+        </div>
+        <div class="card p4 mb3" id="peopleInfoCard">
+          <div class="f jcb aic mb3">
+            <h2 class="tl" id="peopleName">请选择机厅</h2>
+            <span class="f aic g2" id="peopleStatus" style="font-size:11px;color:var(--c-ok);display:none">
+              <span class="dot" style="background:var(--c-ok)"></span>营业中
+            </span>
+          </div>
+          <div class="grid2 mb4">
+            <div class="cell"><label>区域</label><div id="peopleDist">—</div></div>
+            <div class="cell"><label>距离</label><div id="peopleKm">—</div></div>
+            <div class="cell"><label>机台</label><div id="peopleMac">—</div></div>
+            <div class="cell"><label>价格</label><div id="peoplePrice">—</div></div>
+          </div>
+          <div class="cnt-box">
+            <div class="f aic jcc g2">
+              <span class="tn" id="peopleCnt" style="color:var(--c-tx-3)">—</span>
+              <span class="tb" style="color:var(--c-tx-2)">人</span>
+            </div>
+            <div class="tb mt1" style="color:var(--c-tx)">当前人数</div>
+            <div class="cnt-bar">
+              <span style="flex:0 0 40%;background:var(--c-ok)"></span>
+              <span style="flex:0 0 30%;background:var(--c-warn)"></span>
+              <span style="flex:0 0 30%;background:var(--c-err)"></span>
+            </div>
+            <div class="cnt-dot" id="peopleCntDot" style="left:0;background:var(--c-tx-3)"></div>
+            <div class="t3 mt2" id="peopleTime">暂无数据</div>
+          </div>
+        </div>
+        <div class="f g2 fw mb3">
+          <button class="btn-p" id="peopleQueryBtn" type="button">查询当前机厅人数</button>
+          <button class="btn-p" id="peopleQueryAllBtn" type="button">一键查询所有机厅</button>
+        </div>
+        <div class="card p3">
+          <label class="lbl">
+            <span class="icon w3 h3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>
+            更新人数
+          </label>
+          <div class="people-update-form mb2">
+            <select class="sel" id="peopleCountType" aria-label="人数类型">
+              <option value="total">总人数</option>
+              <option value="mai">舞萌</option>
+              <option value="chu">中二节奏</option>
+            </select>
+            <input type="number" class="inp f1" id="peopleCntInp" placeholder="输入最新人数" min="0" max="999">
+            <button class="btn-p" id="peopleSubmitBtn">
+              <span class="icon w4 h4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              提交更新
+            </button>
+          </div>
+          <p class="t3" id="peopleMsg" style="line-height:1.5">登录后可提交总人数或分游戏人数</p>
+        </div>
       </section>
-    </main>
 
-    <nav
-      class="mobile-nav"
-      aria-label="手机端视图切换"
-    >
-      <button
-        class="mobile-nav-item active"
-        type="button"
-        data-mobile-view="list"
-        aria-label="机厅列表"
-      >
-        <span class="mobile-nav-icon" aria-hidden="true">☰</span>
-        <span>列表</span>
-      </button>
+      <!-- 视图：地图 -->
+      <section class="view" data-view="map" id="mapView">
+        <div id="map" class="map-el"></div>
+        <div class="map-overlay-ui">
+          <div class="ctrl-z">
+            <button class="ctrl" id="mapZoomIn" title="放大">
+              <span class="icon w5 h5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+            </button>
+            <button class="ctrl" id="mapZoomOut" title="缩小">
+              <span class="icon w5 h5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+            </button>
+          </div>
+          <button class="ctrl ctrl-l" id="mapLocate" title="回到基准点">
+            <span class="icon w5 h5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+          </button>
+          <button class="ctrl ctrl-subway" id="subwayMapBtn" title="合肥地铁图">地铁</button>
+        </div>
+        <div class="map-peek" id="mapPeek" style="display:none">
+          <div class="peek-name" id="mapPeekName"></div>
+          <div class="peek-meta" id="mapPeekMeta"></div>
+          <a class="peek-link" id="mapPeekLink">查看详情</a>
+        </div>
+        <div class="route-panel" id="routePanel" hidden>
+          <div class="f jcb aic mb2">
+            <div>
+              <div class="t3">从安大龙河校区前往</div>
+              <h3 class="tl" id="routeTargetName">请选择机厅</h3>
+            </div>
+            <button class="panel-close" id="routeCloseBtn" type="button" aria-label="关闭导航">×</button>
+          </div>
+          <div class="route-modes" id="routeModes">
+            <button type="button" class="route-mode active" data-mode="walking">步行</button>
+            <button type="button" class="route-mode" data-mode="riding">骑行</button>
+            <button type="button" class="route-mode" data-mode="driving">驾车</button>
+            <button type="button" class="route-mode" data-mode="transit">公交</button>
+          </div>
+          <div class="route-summary" id="routeSummary">选择出行方式后开始导航</div>
+          <div class="route-steps" id="routeSteps" aria-live="polite"></div>
+          <button class="btn-p route-start" id="routeStartBtn" type="button">开始导航</button>
+        </div>
+        <div class="subway-panel" id="subwayPanel" hidden>
+          <div class="f jcb aic mb2">
+            <h3 class="tl">合肥地铁图</h3>
+            <button class="panel-close" id="subwayCloseBtn" type="button" aria-label="关闭地铁图">×</button>
+          </div>
+          <div id="subwayMap" class="subway-map"></div>
+        </div>
+      </section>
 
-      <button
-        class="mobile-nav-item"
-        type="button"
-        data-mobile-view="map"
-        aria-label="地图"
-      >
-        <span class="mobile-nav-icon" aria-hidden="true">◇</span>
-        <span>地图</span>
-      </button>
+      <!-- 视图：详情 -->
+      <section class="view" data-view="detail" id="detailView">
+        <div class="img-ph" id="detailImg">
+          <span class="icon" style="width:40px;height:40px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>
+          <span style="font-size:12px">机厅图片</span>
+        </div>
+        <div class="card p4" id="detailInfoCard">
+          <div class="f jcb aic mb3">
+            <h2 class="txl" id="detailName">请选择机厅</h2>
+            <span class="f aic g2" id="detailStatus" style="font-size:11px;color:var(--c-ok);display:none">
+              <span class="dot" style="background:var(--c-ok)"></span>营业中
+            </span>
+          </div>
+          <div class="grid2" id="detailGrid"></div>
+        </div>
+        <div class="f fw g2" id="detailTags"></div>
+        <div class="card p3" id="detailNoteCard" style="display:none">
+          <div class="lbl">
+            <span class="icon w3 h3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+            备注
+          </div>
+          <p class="tb" id="detailNote" style="line-height:1.6;color:var(--c-tx)"></p>
+        </div>
+        <div class="card p3" id="detailWeatherCard" style="display:none">
+          <div class="f jcb aic mb2">
+            <div class="lbl" style="margin-bottom:0"><span class="icon w3 h3">☁</span>所在地天气</div>
+            <button class="weather-query-btn" id="detailWeatherBtn" type="button">查询天气</button>
+          </div>
+          <div id="detailWeather"></div>
+        </div>
+        <div class="f g3">
+          <button class="btn-p" id="detailUpdateBtn">
+            <span class="icon w4 h4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+            更新人数
+          </button>
+          <button class="btn-s" id="detailNavBtn">
+            <span class="icon w4 h4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span>
+            导航
+          </button>
+        </div>
+        <div class="card p3">
+          <div class="f jcb aic mb3">
+            <h3 class="tl">用户评论 <span class="t3" id="detailCommentCount" style="font-weight:400">(0)</span></h3>
+          </div>
+          <div id="detailCommentList"></div>
+          <div id="detailCommentForm"></div>
+        </div>
+      </section>
 
-      <button
-        class="mobile-nav-item"
-        type="button"
-        data-mobile-view="detail"
-        aria-label="机厅详情"
-      >
-        <span class="mobile-nav-icon" aria-hidden="true">○</span>
+      <!-- 视图：账户 -->
+      <section class="view" data-view="account" id="accountView"></section>
+    </div>
+
+    <nav id="nav" aria-label="主导航">
+      <a class="ni" data-act="true" data-nav="arcade-list">
+        <span class="icon w5 h5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>
+        <span>机厅列表</span>
+      </a>
+      <a class="ni" data-nav="people-count">
+        <span class="icon w5 h5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <span>人数</span>
+      </a>
+      <a class="nic" data-nav="map">
+        <div class="circ">
+          <img class="nav-logo" src="/logo.png" alt="">
+        </div>
+        <span class="nl">地图</span>
+      </a>
+      <a class="ni" data-nav="detail">
+        <span class="icon w5 h5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
         <span>详情</span>
-      </button>
-
-      <button
-        class="mobile-nav-item"
-        type="button"
-        data-mobile-view="user"
-        aria-label="用户"
-      >
-        <span class="mobile-nav-icon" aria-hidden="true">☻</span>
-        <span>用户</span>
-      </button>
+      </a>
+      <a class="ni" data-nav="account">
+        <span class="icon w5 h5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <span>账户</span>
+      </a>
     </nav>
+  </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="/account.js"></script>
-    <script src="/app.js"></script>
-  </body>
+  <div class="toast" id="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/js/errors.js"></script>
+  <script src="/js/app.js"></script>
+</body>
 </html>

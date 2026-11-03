@@ -4,6 +4,9 @@ const loginMsg = document.querySelector("#loginMsg");
 const managerPanel = document.querySelector("#managerPanel");
 const listEl = document.querySelector("#arcadeAdminList");
 const formEl = document.querySelector("#arcadeForm");
+const arcadeWorkspaceEl = document.querySelector("#arcadeWorkspace");
+const arcadeFormPaneEl = document.querySelector(".arcade-form-pane");
+const backToArcadeListBtn = document.querySelector("#backToList");
 const jsonTools = document.querySelector("#jsonTools");
 const jsonEditor = document.querySelector("#jsonEditor");
 const saveMsg = document.querySelector("#saveMsg");
@@ -18,6 +21,16 @@ const userMsg = document.querySelector("#userMsg");
 const settingsPanel = document.querySelector("#settingsPanel");
 const settingsForm = document.querySelector("#settingsForm");
 const settingsMsg = document.querySelector("#settingsMsg");
+const announcementForm = document.querySelector("#announcementForm");
+const announcementList = document.querySelector("#announcementList");
+const announcementMsg = document.querySelector("#announcementMsg");
+const basePointForm = document.querySelector("#basePointForm");
+const basePointList = document.querySelector("#basePointList");
+const basePointMsg = document.querySelector("#basePointMsg");
+const syncArcadesBtn = document.querySelector("#syncArcadesBtn");
+const arcadeImageInput = document.querySelector("#arcadeImage");
+const arcadeImagePreview = document.querySelector("#arcadeImagePreview");
+const removeArcadeImageBtn = document.querySelector("#removeArcadeImage");
 
 let csrfToken = "";
 let arcades = [];
@@ -27,6 +40,8 @@ let currentConfig = {};
 let currentUser = null;
 let currentSettings = null;
 let baiduSearchReady = null;
+let pendingArcadeImage = null;
+let basePoints = [];
 
 const text = {
   requestFailed: "\u8bf7\u6c42\u5931\u8d25",
@@ -136,7 +151,7 @@ function renderGeoResults(items) {
     >
       <strong>${escapeHtml(item.name)}</strong>
       <span>${escapeHtml(item.address)}</span>
-      <em>${item.lat.toFixed(6)}, ${item.lng.toFixed(6)}</em>
+      <em>${Number.isFinite(Number(item.lat)) && Number.isFinite(Number(item.lng)) ? `${Number(item.lat).toFixed(6)}, ${Number(item.lng).toFixed(6)}` : "坐标待选择"}</em>
     </button>
   `).join("");
   geoResults.classList.remove("hidden");
@@ -176,7 +191,7 @@ async function runGeoSearch() {
   try {
     await ensureBaiduSearch();
   } catch (error) {
-    setGeoMessage(error.message || text.searchUnavailable);
+    setGeoMessage(humanizeApiError(error.message) || text.searchUnavailable);
     return;
   }
   setGeoMessage(text.searching);
@@ -241,7 +256,7 @@ async function api(path, options = {}) {
     ...options
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || text.requestFailed);
+  if (!response.ok) throw new Error(humanizeApiError(data.error, data));
   return data;
 }
 
@@ -256,6 +271,45 @@ async function loadData() {
 async function loadUsers() {
   users = await api("/api/users");
   renderUsers();
+}
+
+async function loadAnnouncements() {
+  const result = await api("/api/announcements");
+  renderAnnouncements(result.announcements || []);
+}
+
+async function loadBasePoints() {
+  basePoints = await api("/api/base-points");
+  renderBasePoints();
+}
+
+function renderBasePoints() {
+  if (!basePointList) return;
+  basePointList.innerHTML = basePoints.map((point) => `
+    <article class="announcement-admin-item">
+      <div class="f jcb aic"><strong>${escapeHtml(point.name)}</strong><span>${point.lat.toFixed(6)}, ${point.lng.toFixed(6)}</span></div>
+      <p>编号：${escapeHtml(point.id)}${point.isDefault ? " · 默认基准点" : ""}</p>
+      <div class="f g2">
+        <button type="button" data-edit-base-point="${escapeHtml(point.id)}">编辑</button>
+        <button type="button" data-delete-base-point="${escapeHtml(point.id)}" ${point.id === "longhe" ? "disabled" : ""}>删除</button>
+      </div>
+    </article>
+  `).join("");
+}
+
+function resetBasePointForm() {
+  basePointForm?.reset();
+  if (basePointForm?.elements.id) basePointForm.elements.id.disabled = false;
+}
+
+function renderAnnouncements(items) {
+  if (!announcementList) return;
+  announcementList.innerHTML = items.map((item) => `
+    <article class="announcement-admin-item">
+      <div class="f jcb aic"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.createdAt || "")}</span></div>
+      <p>${escapeHtml(item.content)}</p>
+    </article>
+  `).join("") || `<p class="meta">暂无公告。</p>`;
 }
 
 function renderUsers() {
@@ -324,8 +378,27 @@ function showManager() {
   loginForm.classList.add("hidden");
   managerPanel.classList.remove("hidden");
   logoutBtn.classList.remove("hidden");
+  const arcadeOnly = currentUser?.role === "admin";
+  document.querySelectorAll("[data-admin-section]").forEach((item) => {
+    item.classList.toggle("hidden", arcadeOnly && item.dataset.adminSection !== "arcadeForm");
+  });
+  if (arcadeOnly) {
+    document.querySelectorAll("[data-admin-section-panel]").forEach((panel) => {
+      panel.classList.toggle("admin-section-active", panel.dataset.adminSectionPanel === "arcadeForm");
+    });
+  }
+  if (syncArcadesBtn) syncArcadesBtn.classList.toggle("hidden", arcadeOnly);
   const contributorOption = userForm?.querySelector('option[value="contributor"]');
   if (contributorOption) contributorOption.hidden = currentUser?.role !== "contributor";
+}
+
+async function loadManagerData() {
+  await loadData();
+  if (currentUser?.role !== "contributor") return;
+  await loadUsers();
+  await loadAnnouncements();
+  await loadBasePoints();
+  await loadSettings();
 }
 
 async function checkSession() {
@@ -337,9 +410,7 @@ async function checkSession() {
       throw new Error("admin_required");
     }
     showManager();
-    await loadData();
-    await loadUsers();
-    await loadSettings();
+    await loadManagerData();
   } catch {
     showLogin();
   }
@@ -367,6 +438,7 @@ function renderForm() {
   }
   saveMsg.textContent = "";
   setValue("name", item.name);
+  setValue("kind", item.kind === "other" ? "other" : "arcade");
   setValue("district", item.district);
   setValue("address", item.address);
   setValue("lat", item.lat);
@@ -378,6 +450,8 @@ function renderForm() {
   setValue("hours", item.hours);
   setValue("tags", (item.tags || []).join(", "));
   setValue("note", item.note);
+  pendingArcadeImage = null;
+  renderArcadeImage(item.image || "");
   if (geoKeyword && !geoKeyword.value.trim()) {
     geoKeyword.value = [item.name, item.address].filter(Boolean).join(" ");
   }
@@ -388,16 +462,35 @@ function setValue(name, value) {
   if (field) field.value = value ?? "";
 }
 
+function setCoordinateValue(name, value) {
+  const coordinate = Number(value);
+  setValue(name, Number.isFinite(coordinate) ? coordinate.toFixed(6) : "");
+}
+
+function renderArcadeImage(image) {
+  if (!arcadeImagePreview) return;
+  arcadeImagePreview.innerHTML = image
+    ? `<img src="${escapeHtml(image)}" alt="机厅图片预览">`
+    : `<span>暂未添加图片</span>`;
+}
+
 function collectForm() {
   const form = new FormData(formEl);
+  const coordinate = (name) => {
+    const raw = String(form.get(name) ?? "").trim();
+    if (!raw) return null;
+    const value = Number(raw);
+    return Number.isFinite(value) ? Number(value.toFixed(6)) : null;
+  };
   return {
     ...(selectedArcade() || {}),
     id: selectedId || `arcade-${Date.now()}`,
     name: String(form.get("name") || "").trim(),
+    kind: form.get("kind") === "other" ? "other" : "arcade",
     district: String(form.get("district") || "").trim(),
     address: String(form.get("address") || "").trim(),
-    lat: Number(form.get("lat")),
-    lng: Number(form.get("lng")),
+    lat: coordinate("lat"),
+    lng: coordinate("lng"),
     distance: String(form.get("distance") || "").trim(),
     machines: Number(form.get("machines") || 0),
     status: String(form.get("status") || "").trim() || "\u5f85\u6838\u9a8c",
@@ -405,8 +498,66 @@ function collectForm() {
     hours: String(form.get("hours") || "").trim(),
     tags: String(form.get("tags") || "").split(",").map((tag) => tag.trim()).filter(Boolean),
     note: String(form.get("note") || "").trim(),
+    image: pendingArcadeImage === null ? String(selectedArcade()?.image || "") : pendingArcadeImage,
     updatedAt: new Date().toISOString()
   };
+}
+
+function bindAdminSectionNavigation() {
+  const tabs = document.querySelectorAll("[data-admin-section]");
+  const panels = document.querySelectorAll("[data-admin-section-panel]");
+  const activate = (id) => {
+    if (currentUser?.role === "admin" && id !== "arcadeForm") return;
+    tabs.forEach((tab) => tab.classList.toggle("active", tab.dataset.adminSection === id));
+    panels.forEach((panel) => panel.classList.toggle("admin-section-active", panel.dataset.adminSectionPanel === id));
+  };
+  tabs.forEach((tab) => tab.addEventListener("click", () => activate(tab.dataset.adminSection)));
+  activate("arcadeForm");
+}
+
+bindAdminSectionNavigation();
+
+function isMobileArcadeLayout() {
+  return window.matchMedia("(max-width: 959px)").matches;
+}
+
+function placeArcadeFormPane() {
+  if (!arcadeFormPaneEl || !arcadeWorkspaceEl) return;
+  if (!isMobileArcadeLayout()) {
+    if (arcadeFormPaneEl.parentElement !== arcadeWorkspaceEl) {
+      arcadeWorkspaceEl.appendChild(arcadeFormPaneEl);
+    }
+    return;
+  }
+  const activeItem = listEl?.querySelector("[data-id].active");
+  if (activeItem && arcadeFormPaneEl.previousElementSibling !== activeItem) {
+    activeItem.insertAdjacentElement("afterend", arcadeFormPaneEl);
+  }
+}
+
+function openMobileArcadeEditor() {
+  if (!arcadeFormPaneEl) return;
+  placeArcadeFormPane();
+  arcadeFormPaneEl.classList.add("expanded");
+  arcadeFormPaneEl.style.display = "block";
+  if (isMobileArcadeLayout()) {
+    arcadeFormPaneEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function closeMobileArcadeEditor() {
+  if (!arcadeFormPaneEl) return;
+  arcadeFormPaneEl.classList.remove("expanded");
+  arcadeFormPaneEl.style.display = "";
+}
+
+document.addEventListener("admin:arcade-selected", openMobileArcadeEditor);
+backToArcadeListBtn?.addEventListener("click", closeMobileArcadeEditor);
+const arcadeLayoutBreakpoint = window.matchMedia("(max-width: 959px)");
+if (arcadeLayoutBreakpoint.addEventListener) {
+  arcadeLayoutBreakpoint.addEventListener("change", placeArcadeFormPane);
+} else {
+  arcadeLayoutBreakpoint.addListener(placeArcadeFormPane);
 }
 
 function updateCurrentFromForm() {
@@ -421,6 +572,7 @@ function addArcade() {
   const item = {
     id: `arcade-${Date.now()}`,
     name: "\u65b0\u673a\u5385",
+    kind: "arcade",
     district: "\u5f85\u586b\u5199",
     address: "\u5f85\u586b\u5199",
     lat: 31.8536,
@@ -432,6 +584,7 @@ function addArcade() {
     hours: "\u4ee5\u73b0\u573a\u4e3a\u51c6",
     tags: ["\u5f85\u6838\u9a8c"],
     note: "",
+    image: "",
     updatedAt: new Date().toISOString()
   };
   arcades = [...arcades, item];
@@ -439,6 +592,7 @@ function addArcade() {
   renderList();
   renderForm();
   syncJsonFromState();
+  document.dispatchEvent(new CustomEvent("admin:arcade-selected"));
 }
 
 async function saveAll() {
@@ -461,7 +615,7 @@ function syncJsonFromState() {
 
 function applyJsonToState() {
   const parsed = JSON.parse(jsonEditor.value || "[]");
-  if (!Array.isArray(parsed)) throw new Error("root must be an array");
+  if (!Array.isArray(parsed)) throw new Error("root_must_be_array");
   arcades = parsed;
   selectedId = arcades.some((item) => item.id === selectedId) ? selectedId : arcades[0]?.id || "";
   renderList();
@@ -494,11 +648,9 @@ adminAuthForm.addEventListener("submit", async (event) => {
     currentUser = result.user || null;
     loginMsg.textContent = "";
     showManager();
-    await loadData();
-    await loadUsers();
-    await loadSettings();
+    await loadManagerData();
   } catch (error) {
-    loginMsg.textContent = error.message;
+    loginMsg.textContent = humanizeApiError(error.message);
   }
 });
 
@@ -520,8 +672,8 @@ geoResults?.addEventListener("click", (event) => {
   }
   setValue("address", button.dataset.address || "");
   setValue("district", button.dataset.district || "");
-  setValue("lat", button.dataset.lat || "");
-  setValue("lng", button.dataset.lng || "");
+  setCoordinateValue("lat", button.dataset.lat);
+  setCoordinateValue("lng", button.dataset.lng);
   if (geoKeyword) geoKeyword.value = [button.dataset.name || "", button.dataset.address || ""].filter(Boolean).join(" ");
   setGeoMessage(text.searchApplied);
 });
@@ -533,6 +685,7 @@ listEl.addEventListener("click", (event) => {
   selectedId = button.dataset.id;
   renderList();
   renderForm();
+  document.dispatchEvent(new CustomEvent("admin:arcade-selected"));
 });
 
 formEl.addEventListener("submit", async (event) => {
@@ -540,11 +693,54 @@ formEl.addEventListener("submit", async (event) => {
   try {
     await saveAll();
   } catch (error) {
-    saveMsg.textContent = `${text.requestFailed}: ${error.message}`;
+    saveMsg.textContent = `${text.requestFailed}：${humanizeApiError(error.message)}`;
   }
 });
 
+arcadeImageInput?.addEventListener("change", () => {
+  const file = arcadeImageInput.files?.[0];
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) {
+    arcadeImageInput.value = "";
+    saveMsg.textContent = "图片不能超过 2MB";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingArcadeImage = String(reader.result || "");
+    renderArcadeImage(pendingArcadeImage);
+    saveMsg.textContent = "图片已载入，点击保存修改后生效";
+  };
+  reader.readAsDataURL(file);
+});
+
+removeArcadeImageBtn?.addEventListener("click", () => {
+  pendingArcadeImage = "";
+  if (arcadeImageInput) arcadeImageInput.value = "";
+  renderArcadeImage("");
+  saveMsg.textContent = "图片已移除，点击保存修改后生效";
+});
+
 document.querySelector("#addBtn").addEventListener("click", addArcade);
+
+syncArcadesBtn?.addEventListener("click", async () => {
+  syncArcadesBtn.disabled = true;
+  syncArcadesBtn.textContent = "同步中…";
+  try {
+    const result = await api("/api/arcades/sync-names", { method: "POST", body: "{}" });
+    arcades = result.arcades || arcades;
+    selectedId = arcades.some((item) => item.id === selectedId) ? selectedId : arcades[0]?.id || "";
+    renderList();
+    renderForm();
+    syncJsonFromState();
+    saveMsg.textContent = `同步完成：新增 ${result.syncedCount || 0} 个，移除旧机厅 ${result.removedCount || 0} 个。`;
+  } catch (error) {
+    saveMsg.textContent = humanizeApiError(error.message);
+  } finally {
+    syncArcadesBtn.disabled = false;
+    syncArcadesBtn.textContent = "同步机厅数据";
+  }
+});
 
 document.querySelector("#deleteBtn").addEventListener("click", () => {
   if (!selectedId || !confirm(text.deleteConfirm)) return;
@@ -570,7 +766,7 @@ document.querySelector("#applyJsonBtn").addEventListener("click", () => {
     applyJsonToState();
     saveMsg.textContent = text.jsonApplied;
   } catch (error) {
-    saveMsg.textContent = `${text.badJson}${error.message}`;
+    saveMsg.textContent = `${text.badJson}${humanizeApiError(error.message)}`;
   }
 });
 
@@ -592,7 +788,7 @@ userForm?.addEventListener("submit", async (event) => {
     if (userMsg) userMsg.textContent = "\u5df2\u521b\u5efa\u3002";
     await loadUsers();
   } catch (error) {
-    if (userMsg) userMsg.textContent = error.message;
+    if (userMsg) userMsg.textContent = humanizeApiError(error.message);
   }
 });
 
@@ -625,7 +821,71 @@ settingsForm?.addEventListener("submit", async (event) => {
     renderSettings();
     if (settingsMsg) settingsMsg.textContent = "\u5df2\u4fdd\u5b58\u3002";
   } catch (error) {
-    if (settingsMsg) settingsMsg.textContent = error.message;
+    if (settingsMsg) settingsMsg.textContent = humanizeApiError(error.message);
+  }
+});
+
+announcementForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = new FormData(announcementForm);
+  if (announcementMsg) announcementMsg.textContent = "正在发布…";
+  try {
+    await api("/api/announcements", {
+      method: "POST",
+      body: JSON.stringify({ title: form.get("title"), content: form.get("content") })
+    });
+    announcementForm.reset();
+    if (announcementMsg) announcementMsg.textContent = "公告已发布。";
+    await loadAnnouncements();
+  } catch (error) {
+    if (announcementMsg) announcementMsg.textContent = humanizeApiError(error.message);
+  }
+});
+
+basePointForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = new FormData(basePointForm);
+  const next = {
+    id: String(form.get("id") || "").trim().toLowerCase(),
+    name: String(form.get("name") || "").trim(),
+    lat: Number(form.get("lat")),
+    lng: Number(form.get("lng")),
+    isDefault: Boolean(form.get("isDefault"))
+  };
+  if (basePointMsg) basePointMsg.textContent = "正在保存…";
+  try {
+    const index = basePoints.findIndex((point) => point.id === next.id);
+    if (index >= 0) basePoints[index] = next;
+    else basePoints.push(next);
+    if (next.isDefault) basePoints = basePoints.map((point) => ({ ...point, isDefault: point.id === next.id }));
+    basePoints = await api("/api/base-points", { method: "PUT", body: JSON.stringify(basePoints) });
+    resetBasePointForm();
+    renderBasePoints();
+    if (basePointMsg) basePointMsg.textContent = "基准点已保存。";
+  } catch (error) {
+    if (basePointMsg) basePointMsg.textContent = humanizeApiError(error.message);
+  }
+});
+
+basePointList?.addEventListener("click", async (event) => {
+  const edit = event.target.closest("[data-edit-base-point]");
+  if (edit) {
+    const point = basePoints.find((item) => item.id === edit.dataset.editBasePoint);
+    if (!point) return;
+    for (const name of ["id", "name", "lat", "lng"]) basePointForm.elements[name].value = point[name];
+    basePointForm.elements.isDefault.checked = Boolean(point.isDefault);
+    return;
+  }
+  const remove = event.target.closest("[data-delete-base-point]");
+  if (!remove || !confirm("确定删除这个基准点吗？")) return;
+  basePoints = basePoints.filter((point) => point.id !== remove.dataset.deleteBasePoint);
+  try {
+    basePoints = await api("/api/base-points", { method: "PUT", body: JSON.stringify(basePoints) });
+    renderBasePoints();
+    if (basePointMsg) basePointMsg.textContent = "基准点已删除。";
+  } catch (error) {
+    if (basePointMsg) basePointMsg.textContent = humanizeApiError(error.message);
+    await loadBasePoints();
   }
 });
 
@@ -642,7 +902,7 @@ userList?.addEventListener("click", async (event) => {
     if (userMsg) userMsg.textContent = "\u5df2\u5220\u9664\u3002";
     await loadUsers();
   } catch (error) {
-    if (userMsg) userMsg.textContent = error.message;
+    if (userMsg) userMsg.textContent = humanizeApiError(error.message);
   }
 });
 

@@ -1,38 +1,50 @@
-﻿services:
+services:
   maimai:
     build: .
     container_name: maimai
     restart: unless-stopped
 
-    expose:
-      - "4080"
+    ports:
+      - "127.0.0.1:${PORT:-8080}:4080"
 
     environment:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: 4080
-      TRUST_PROXY: "true"
-      HTTPS_ONLY: "true"
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-sqlite}
+      SESSION_DRIVER: ${SESSION_DRIVER:-sqlite}
+      SQLITE_MIRROR_JSON: ${SQLITE_MIRROR_JSON:-true}
+      DATABASE_FILE: ${DATABASE_FILE:-data/app.db}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      HTTPS_ONLY: ${HTTPS_ONLY:-false}
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
+      OWNER_USERNAME: ${OWNER_USERNAME:-admin}
+      SMTP_HELO: ${SMTP_HELO:-localhost}
       OWNER_BOOTSTRAP_PASSWORD: ${OWNER_BOOTSTRAP_PASSWORD:-}
       PASSWORD_ITERATIONS: ${PASSWORD_ITERATIONS:-600000}
       BAIDU_MAP_AK: ${BAIDU_MAP_AK:-}
       BAIDU_ROUTE_AK: ${BAIDU_ROUTE_AK:-}
       BAIDU_COORD_TYPE: ${BAIDU_COORD_TYPE:-wgs84}
-      SMTP_HOST: ${SMTP_HOST:-smtp.office365.com}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_SECURE: ${SMTP_SECURE:-false}
+      MAIJ_TOKEN: ${MAIJ_TOKEN:-}
+      MAIJ_GROUP_ID: ${MAIJ_GROUP_ID:-}
+      MAIJ_BASE_URL: ${MAIJ_BASE_URL:-https://api.argonariod.tech/maij}
+      CARD_QUERY_COOLDOWN_MS: ${CARD_QUERY_COOLDOWN_MS:-300000}
+      CARD_SINGLE_QUERY_COOLDOWN_MS: ${CARD_SINGLE_QUERY_COOLDOWN_MS:-120000}
+      CARD_CACHE_TTL_MS: ${CARD_CACHE_TTL_MS:-600000}
+      ROUTE_COOLDOWN_SECONDS: ${ROUTE_COOLDOWN_SECONDS:-180}
+      AUTH_ROUTE_COOLDOWN_SECONDS: ${AUTH_ROUTE_COOLDOWN_SECONDS:-60}
+      ROUTE_HOURLY_LIMIT: ${ROUTE_HOURLY_LIMIT:-10}
+      ROUTE_CACHE_TTL_MS: ${ROUTE_CACHE_TTL_MS:-604800000}
+      ROUTE_CACHE_MAX_ENTRIES: ${ROUTE_CACHE_MAX_ENTRIES:-500}
+      WEATHER_CACHE_TTL_MS: ${WEATHER_CACHE_TTL_MS:-600000}
+      REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-true}
+      EMAIL_CODE_RATE_LIMIT_DISABLED: ${EMAIL_CODE_RATE_LIMIT_DISABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-smtp.qq.com}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_SECURE: ${SMTP_SECURE:-true}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-}
 
     volumes:
       - ./data:/app/data
-
-    networks:
-      - website_default
-
-networks:
-  website_default:
-    external: true
-

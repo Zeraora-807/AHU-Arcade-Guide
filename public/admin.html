@@ -1,510 +1,1448 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="light" data-theme="light">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="How to Maimai in AHU 管理后台。">
-    <meta name="theme-color" content="#eaf3ff">
+    <meta name="theme-color" content="#6B8CAE">
 
-    <title>How to Maimai in AHU (Longhe) Admin</title>
+    <title>How to Maimai in AHU Admin</title>
 
     <link rel="icon" type="image/png" href="/logo.png">
-    <link rel="stylesheet" href="/styles.css">
+    <style id="theme-vars">
+/* ============================================
+   Mobile Admin — Morandi Dusty Blue
+   设计稿还原：玻璃质感 + 像素字体 + 移动 SPA
+   ============================================ */
+
+@font-face {
+  font-family: 'HYPixel';
+  src: url('/fonts/HYPixel11pxU-2.ttf') format('truetype');
+  font-display: swap;
+}
+
+:root {
+  --color-primary: #6B8CAE;
+  --color-primary-dark: #4A6B8A;
+  --color-primary-darker: #36506B;
+  --color-primary-light: #A3BBD1;
+  --color-primary-lighter: #D6E0EA;
+  --color-primary-lightest: #EDF1F5;
+
+  --color-bg: #EFECE6;
+  --color-surface: #FAFAF6;
+  --color-surface-alt: #F5F2EC;
+  --color-surface-dark: #E8E4DD;
+
+  --color-text: #3A4452;
+  --color-text-secondary: #6B7684;
+  --color-text-tertiary: #A0A8B0;
+  --color-text-on-primary: #F5F2EC;
+
+  --color-border: #D5D9DF;
+  --color-border-light: #E5E8ED;
+  --color-border-primary: #B5C4D4;
+
+  --state-success: #9EB09A;
+  --state-warning: #C4B49A;
+  --state-error: #BC7B6B;
+  --state-info: #7EA8A8;
+
+  --glass-bg: rgba(250, 250, 246, 0.85);
+  --glass-border: rgba(213, 217, 223, 0.6);
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  --shadow-card: 0 1px 3px rgba(58, 68, 82, 0.04);
+  --shadow-float: 0 4px 12px rgba(58, 68, 82, 0.10);
+  --shadow-nav: 0 -2px 8px rgba(58, 68, 82, 0.05);
+  --shadow-header: 0 2px 8px rgba(58, 68, 82, 0.06);
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-2xl: 24px;
+
+  --bottom-nav-height: 64px;
+  --header-height: 56px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: 'HYPixel', 'Courier New', monospace;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  image-rendering: pixelated;
+  line-height: 1.5;
+  min-height: 100vh;
+  padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0));
+  overflow-x: hidden;
+}
+
+.hidden { display: none !important; }
+
+/* ---- Mobile container ---- */
+.mobile-container {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: var(--color-bg);
+  position: relative;
+}
+
+/* ---- Sticky page header ---- */
+.mobile-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--glass-border);
+  padding: var(--space-md) var(--space-lg);
+  padding-top: calc(var(--space-md) + env(safe-area-inset-top, 0));
+  min-height: calc(var(--header-height) + env(safe-area-inset-top, 0));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  box-shadow: var(--shadow-header);
+}
+.mobile-header h1 {
+  font-size: 16px;
+  font-weight: normal;
+  color: var(--color-text);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.header-back {
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  border: none; background: transparent;
+  color: var(--color-primary); cursor: pointer; font-family: inherit;
+}
+.header-back svg { width: 18px; height: 18px; }
+.header-action { display: flex; align-items: center; gap: var(--space-sm); }
+.header-text-btn {
+  background: none; border: none;
+  color: var(--color-primary);
+  font-family: inherit; font-size: 13px;
+  cursor: pointer; padding: 4px 6px;
+}
+.header-text-btn:active { opacity: 0.6; }
+
+/* ---- Page content ---- */
+.page-content {
+  padding: var(--space-lg);
+  padding-bottom: calc(var(--space-2xl) + var(--bottom-nav-height) + env(safe-area-inset-bottom, 0));
+}
+
+/* ---- Profile header (gradient hero) ---- */
+.profile-header {
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+  padding: var(--space-xl) var(--space-lg);
+  padding-top: calc(var(--space-xl) + env(safe-area-inset-top, 0));
+  color: var(--color-text-on-primary);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  position: relative;
+  overflow: hidden;
+}
+.profile-header::after {
+  content: '';
+  position: absolute;
+  right: -40px; top: -40px;
+  width: 140px; height: 140px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+}
+.profile-info { display: flex; align-items: center; gap: var(--space-md); position: relative; z-index: 1; }
+.profile-avatar {
+  width: 56px; height: 56px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-lighter);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; color: var(--color-primary-dark);
+  border: 3px solid rgba(255,255,255,0.35);
+  flex-shrink: 0;
+}
+.profile-name { font-size: 18px; margin-bottom: 4px; }
+.profile-role { font-size: 11px; opacity: 0.85; }
+.profile-name-row { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: 4px; flex-wrap: wrap; }
+
+/* ---- Cards ---- */
+.pixel-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-lg);
+  margin-bottom: var(--space-md);
+}
+.card-title {
+  font-size: 14px;
+  font-weight: normal;
+  color: var(--color-text);
+  margin-bottom: var(--space-lg);
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid var(--color-border-light);
+  display: flex; align-items: center; gap: var(--space-sm);
+}
+.card-title::before {
+  content: '';
+  width: 3px; height: 14px;
+  background: var(--color-primary);
+  border-radius: 2px;
+}
+
+/* ---- Stats grid ---- */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+.stat-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  padding: var(--space-md) var(--space-sm);
+  text-align: center;
+  box-shadow: var(--shadow-card);
+}
+.stat-value { font-size: 24px; color: var(--color-primary-dark); margin-bottom: var(--space-xs); }
+.stat-label { font-size: 11px; color: var(--color-text-tertiary); }
+.stat-card.warning { border-left: 4px solid var(--state-warning); background: rgba(196, 180, 154, 0.08); }
+.stat-card.warning .stat-value { color: #8a7d66; }
+
+/* ---- Quick actions ---- */
+.actions-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+.action-item {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-xs);
+  text-decoration: none; color: var(--color-text); cursor: pointer;
+  background: none; border: none; font-family: inherit; padding: 0;
+}
+.action-icon {
+  width: 48px; height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-lightest);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--color-primary);
+  border: 1px solid var(--color-border-primary);
+  transition: transform 0.15s, background 0.15s;
+}
+.action-icon svg { width: 20px; height: 20px; }
+.action-item:active .action-icon { transform: scale(0.94); background: var(--color-primary-lighter); }
+.action-label { font-size: 11px; color: var(--color-text-secondary); text-align: center; }
+
+/* ---- Section title ---- */
+.section-title {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-md);
+  margin-top: var(--space-md);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.section-title .more { font-size: 12px; color: var(--color-primary); text-decoration: none; cursor: pointer; }
+
+/* ---- List items ---- */
+.list-item {
+  display: flex; align-items: center; gap: var(--space-md);
+  padding: var(--space-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-sm);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  width: 100%;
+  font-family: inherit;
+  text-align: left;
+  color: var(--color-text);
+}
+.list-item:hover { border-color: var(--color-border-primary); }
+.list-item:active { border-color: var(--color-primary); background: var(--color-primary-lightest); }
+.list-item-icon {
+  width: 40px; height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-lighter);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; color: var(--color-primary-dark);
+  flex-shrink: 0;
+}
+.list-item-icon.avatar-circle { border-radius: var(--radius-full); font-size: 16px; font-weight: bold; }
+.list-item-icon svg { width: 18px; height: 18px; }
+.list-item-content { flex: 1; min-width: 0; }
+.list-item-title { font-size: 14px; color: var(--color-text); margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-item-meta {
+  font-size: 11px; color: var(--color-text-tertiary);
+  display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap;
+}
+.list-item-arrow { color: var(--color-text-tertiary); font-size: 16px; flex-shrink: 0; }
+
+/* flat grouped list inside cards */
+.pixel-card .list-item {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  margin-bottom: 0;
+  padding: var(--space-md) 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+.pixel-card .list-item:last-child { border-bottom: none; }
+.pixel-card .list-item:active { background: rgba(107, 140, 174, 0.06); }
+
+/* ---- Color block ---- */
+.color-block { width: 4px; height: 32px; border-radius: var(--radius-sm); flex-shrink: 0; }
+.color-block.success { background: var(--state-success); }
+.color-block.warning { background: var(--state-warning); }
+.color-block.error { background: var(--state-error); }
+.color-block.info { background: var(--state-info); }
+
+/* ---- Form controls ---- */
+.form-group { margin-bottom: var(--space-lg); }
+.form-label { display: block; font-size: 12px; color: var(--color-text-secondary); margin-bottom: var(--space-sm); }
+.pixel-input, .pixel-select, .pixel-textarea {
+  width: 100%;
+  padding: 12px var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s;
+  -webkit-appearance: none;
+}
+.pixel-input:focus, .pixel-select:focus, .pixel-textarea:focus { border-color: var(--color-primary); }
+.pixel-input::placeholder, .pixel-textarea::placeholder { color: var(--color-text-tertiary); }
+.pixel-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236B7684' d='M6 8L2 4h8z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  cursor: pointer;
+}
+.pixel-textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
+.pixel-input[type="number"]::-webkit-outer-spin-button,
+.pixel-input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.pixel-input[type="number"] { -moz-appearance: textfield; }
+
+/* ---- Checkbox ---- */
+.check-row { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) 0; }
+.check-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--color-primary); cursor: pointer; }
+.check-row span { font-size: 13px; color: var(--color-text); }
+
+/* ---- Buttons ---- */
+.btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm);
+  padding: 12px 20px;
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+  border: none;
+  border-radius: var(--radius-md);
+  font-family: inherit; font-size: 14px;
+  cursor: pointer; transition: background 0.15s, transform 0.1s;
+  width: 100%; min-height: 44px;
+}
+.btn-primary:active { background: var(--color-primary-dark); transform: translateY(1px); }
+.btn-secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm);
+  padding: 12px 20px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-md);
+  font-family: inherit; font-size: 14px;
+  cursor: pointer; transition: all 0.15s;
+  min-height: 44px;
+}
+.btn-secondary:active { background: var(--color-primary-lightest); }
+.btn-danger { background: var(--state-error); color: var(--color-text-on-primary); border: none; }
+.btn-danger:active { background: #a86556; }
+.btn-block { width: 100%; }
+.btn-sm { padding: 8px 12px; font-size: 12px; min-height: 32px; }
+.ghost-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm);
+  padding: 8px 12px;
+  background: var(--color-surface);
+  color: var(--color-primary-dark);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-md);
+  font-family: inherit; font-size: 13px;
+  cursor: pointer; text-decoration: none;
+}
+.ghost-button:active { background: var(--color-primary-lightest); }
+
+/* ---- Bottom navigation ---- */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-nav);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+  z-index: 100;
+}
+.nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 4px 6px;
+  flex: 1;
+  text-decoration: none;
+  color: var(--color-text-tertiary);
+  font-size: 10px; line-height: 1.2;
+  transition: color 0.15s;
+  cursor: pointer;
+  border: none; background: transparent;
+  font-family: inherit;
+}
+.nav-item.active, .nav-item[data-active="true"] { color: var(--color-primary); }
+.nav-icon { font-size: 20px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.nav-icon svg { width: 22px; height: 22px; }
+
+/* ---- Tags ---- */
+.pixel-tag {
+  display: inline-flex; align-items: center;
+  padding: 2px 8px;
+  background: var(--color-primary-lighter);
+  color: var(--color-primary-dark);
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+  border: 1px solid var(--color-border-primary);
+}
+.tag-success { background: rgba(158, 176, 154, 0.2); color: #6b7d68; border-color: var(--state-success); }
+.tag-warning { background: rgba(196, 180, 154, 0.2); color: #8a7d66; border-color: var(--state-warning); }
+.tag-error { background: rgba(188, 123, 107, 0.2); color: #965c4e; border-color: var(--state-error); }
+.tag-info { background: rgba(126, 168, 168, 0.2); color: #5a8585; border-color: var(--state-info); }
+.tag-gray { background: rgba(160, 168, 176, 0.15); color: var(--color-text-secondary); border-color: var(--color-border); }
+.role-tag { font-size: 10px; padding: 1px 6px; }
+
+/* ---- Search bar ---- */
+.search-bar { position: relative; margin-bottom: var(--space-lg); }
+.search-bar input {
+  width: 100%;
+  padding: 10px var(--space-md) 10px 38px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  font-family: inherit; font-size: 13px;
+  outline: none;
+}
+.search-bar input:focus { border-color: var(--color-primary); }
+.search-icon {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--color-text-tertiary); display: flex;
+}
+.search-icon svg { width: 16px; height: 16px; }
+
+/* ---- Segmented control ---- */
+.segmented-control {
+  display: flex;
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-md);
+  padding: 2px;
+  border: 1px solid var(--color-border-light);
+  margin-bottom: var(--space-lg);
+}
+.segment-btn {
+  flex: 1; padding: 8px 12px;
+  border: none; background: transparent;
+  color: var(--color-text-secondary);
+  font-family: inherit; font-size: 12px;
+  border-radius: 6px; cursor: pointer;
+  transition: all 0.15s;
+}
+.segment-btn[data-active="true"] { background: var(--color-primary); color: var(--color-text-on-primary); }
+
+/* ---- Switch toggle ---- */
+.switch-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--space-md) 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+.switch-row:last-child { border-bottom: none; }
+.switch-label { font-size: 13px; color: var(--color-text); }
+.switch {
+  position: relative; width: 44px; height: 24px;
+  background: var(--color-border);
+  border-radius: var(--radius-full);
+  cursor: pointer; transition: background 0.2s;
+  flex-shrink: 0;
+}
+.switch.active { background: var(--color-primary); }
+.switch::after {
+  content: ''; position: absolute; top: 2px; left: 2px;
+  width: 20px; height: 20px; background: white;
+  border-radius: var(--radius-full);
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+.switch.active::after { transform: translateX(20px); }
+
+/* ---- Empty / message ---- */
+.empty-state { text-align: center; padding: var(--space-2xl); color: var(--color-text-tertiary); }
+.empty-text { font-size: 13px; }
+.form-message { font-size: 12px; margin-top: var(--space-sm); padding: var(--space-sm); border-radius: var(--radius-sm); text-align: center; min-height: 18px; color: var(--state-info); }
+.form-message.success { color: var(--state-success); background: rgba(158, 176, 154, 0.1); }
+.form-message.error { color: var(--state-error); background: rgba(188, 123, 107, 0.1); }
+
+/* ---- FAB ---- */
+.fab {
+  position: fixed;
+  bottom: calc(var(--bottom-nav-height) + var(--space-lg) + env(safe-area-inset-bottom, 0));
+  right: max(var(--space-lg), calc(50% - 215px + var(--space-lg)));
+  width: 56px; height: 56px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+  border: none; font-size: 24px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--shadow-float);
+  cursor: pointer; z-index: 90;
+  font-family: inherit;
+}
+.fab:active { background: var(--color-primary-dark); }
+.fab svg { width: 22px; height: 22px; }
+
+/* ---- Login view ---- */
+.login-view {
+  position: fixed; inset: 0;
+  overflow-y: auto;
+  z-index: 200;
+  background: var(--color-bg);
+}
+.login-container {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  padding: var(--space-2xl);
+  padding-top: 15vh;
+  background: linear-gradient(180deg, var(--color-primary-lightest) 0%, var(--color-bg) 100%);
+  position: relative;
+}
+.login-logo { text-align: center; margin-bottom: var(--space-2xl); }
+.login-logo-circle {
+  width: 72px; height: 72px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  margin: 0 auto var(--space-md);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--color-text-on-primary);
+  border: 4px solid var(--color-surface);
+  box-shadow: var(--shadow-float);
+}
+.login-logo-circle img { width: 38px; height: 38px; }
+.login-title { font-size: 18px; color: var(--color-primary-darker); margin-bottom: var(--space-xs); text-align: center; }
+.login-subtitle { font-size: 12px; color: var(--color-text-tertiary); text-align: center; }
+.login-form { margin-top: var(--space-xl); max-width: 420px; margin-left: auto; margin-right: auto; width: 100%; }
+.login-helper { font-size: 11px; color: var(--color-text-tertiary); text-align: center; margin-top: var(--space-md); }
+.login-footer { margin-top: auto; padding-top: var(--space-2xl); text-align: center; }
+.login-footer a { color: var(--color-primary); text-decoration: none; font-size: 13px; cursor: pointer; }
+.login-footer a:active { color: var(--color-primary-dark); }
+
+/* decoration blobs */
+.morandi-blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: 0.3; pointer-events: none; z-index: 0; }
+.blob-1 { width: 220px; height: 220px; background: var(--color-primary-light); top: -60px; right: -60px; }
+.blob-2 { width: 180px; height: 180px; background: var(--state-info); bottom: -40px; left: -60px; opacity: 0.25; }
+
+/* ============================================
+   admin.js 兼容样式（渲染产物所需工具类）
+   ============================================ */
+.f { display: flex; }
+.jcb { justify-content: space-between; }
+.jcc { justify-content: center; }
+.aic { align-items: center; }
+.g2 { gap: 8px; }
+.meta { color: var(--color-text-secondary); font-size: 11px; }
+
+/* admin-section panel switching (data-admin-section-panel) */
+[data-admin-section-panel] { display: none; }
+[data-admin-section-panel].admin-section-active { display: block; }
+
+/* arcade list rendered by admin.js */
+.admin-arcade-list { display: flex; flex-direction: column; gap: var(--space-sm); }
+.admin-arcade-item {
+  display: flex; flex-direction: column; gap: 2px;
+  width: 100%;
+  padding: var(--space-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-left: 4px solid var(--color-primary-light);
+  border-radius: var(--radius-md);
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s, background 0.15s;
+}
+.admin-arcade-item strong { font-size: 14px; color: var(--color-text); font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-arcade-item span { font-size: 11px; color: var(--color-text-tertiary); }
+.admin-arcade-item:hover { border-color: var(--color-border-primary); }
+.admin-arcade-item:active { background: var(--color-primary-lightest); }
+.admin-arcade-item.active { border-left-color: var(--color-primary-darker); background: var(--color-primary-lightest); }
+
+/* arcade form (geo / grid / json) */
+.arcade-form { display: flex; flex-direction: column; gap: var(--space-md); }
+.geo-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-card);
+}
+.geo-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-md); }
+.geo-head strong { font-size: 14px; color: var(--color-text); font-weight: normal; }
+.geo-toolbar { display: flex; gap: var(--space-sm); }
+.geo-toolbar input { flex: 1; min-width: 0; }
+.geo-results { display: flex; flex-direction: column; gap: var(--space-sm); margin-top: var(--space-md); }
+.geo-result-item {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: var(--space-md);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  cursor: pointer; text-align: left;
+  font-family: inherit;
+}
+.geo-result-item strong { font-size: 13px; color: var(--color-text); font-weight: normal; }
+.geo-result-item span { font-size: 11px; color: var(--color-text-secondary); }
+.geo-result-item em { font-size: 11px; color: var(--color-primary); font-style: normal; }
+.geo-result-item:active { background: var(--color-primary-lightest); }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-card);
+}
+.form-grid label { display: flex; flex-direction: column; gap: var(--space-sm); font-size: 12px; color: var(--color-text-secondary); }
+.form-grid label.wide { grid-column: 1 / -1; }
+.form-grid label.check-row { flex-direction: row; align-items: center; }
+
+.arcade-image-field small { color: var(--color-text-tertiary); font-size: 11px; }
+.arcade-image-preview {
+  width: 100%; min-height: 100px;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-tertiary); font-size: 12px;
+  background: var(--color-surface-alt);
+}
+.arcade-image-preview img { display: block; width: 100%; max-height: 200px; object-fit: cover; }
+
+.editor-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.editor-toolbar .btn-primary { width: auto; flex: 1; min-width: 120px; }
+.editor-toolbar .ghost-button { flex: 0 0 auto; }
+.json-tools { display: flex; flex-direction: column; gap: var(--space-sm); }
+#jsonEditor {
+  width: 100%;
+  min-height: 220px;
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+  color: var(--color-text);
+  font-family: 'HYPixel', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  outline: none;
+  resize: vertical;
+  white-space: pre;
+  overflow: auto;
+}
+
+/* user / settings / announcement panels */
+.manager-list-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--space-sm); margin-bottom: var(--space-md);
+  flex-wrap: wrap;
+}
+.manager-list-head strong { font-size: 14px; color: var(--color-text); font-weight: normal; }
+.user-form, .settings-form, .announcement-admin-form {
+  display: grid; gap: var(--space-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-card);
+  margin-bottom: var(--space-md);
+}
+.settings-form label { display: flex; flex-direction: column; gap: var(--space-sm); font-size: 12px; color: var(--color-text-secondary); }
+.settings-form label.check-row { flex-direction: row; align-items: center; }
+.settings-form label.wide { grid-column: 1 / -1; }
+.settings-form textarea { min-height: 80px; resize: vertical; }
+.announcement-admin-form textarea { min-height: 100px; resize: vertical; }
+
+.user-list, .announcement-admin-list { display: flex; flex-direction: column; gap: var(--space-sm); }
+.user-item {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-md);
+  padding: var(--space-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+}
+.user-item > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.user-item strong { font-size: 14px; color: var(--color-text); font-weight: normal; }
+.user-item span { font-size: 11px; color: var(--color-text-tertiary); }
+.user-item button { flex-shrink: 0; }
+
+.announcement-admin-item {
+  padding: var(--space-md) 0;
+  border-top: 1px solid var(--color-border-light);
+}
+.announcement-admin-item:first-child { border-top: none; }
+.announcement-admin-item strong { color: var(--color-text); font-size: 14px; font-weight: normal; }
+.announcement-admin-item span { color: var(--color-text-tertiary); font-size: 11px; }
+.announcement-admin-item p { margin: 6px 0 0; white-space: pre-wrap; line-height: 1.6; color: var(--color-text-secondary); font-size: 12px; }
+.announcement-admin-item .f.g2 { margin-top: var(--space-sm); }
+
+/* ---- Narrow mobile screens ----
+   Keep controls usable at 320px and prevent flex children from forcing a
+   horizontal page scroll when their labels or status text are long. */
+@media (max-width: 375px) {
+  :root { --space-lg: 12px; --space-xl: 16px; }
+
+  .mobile-header { padding-left: var(--space-md); padding-right: var(--space-md); }
+  .page-content { padding-left: var(--space-md); padding-right: var(--space-md); }
+  .pixel-card, .geo-panel, .form-grid, .user-form, .settings-form, .announcement-admin-form {
+    padding: var(--space-md);
+  }
+
+  .actions-grid { gap: var(--space-sm); }
+  .action-icon { width: 44px; height: 44px; }
+  .action-label { font-size: 10px; overflow-wrap: anywhere; }
+
+  .header-action { min-width: 0; }
+  .header-action .form-message {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .geo-head { align-items: flex-start; flex-wrap: wrap; }
+  .geo-head .form-message { width: 100%; text-align: left; }
+  .geo-toolbar { flex-direction: column; }
+  .geo-toolbar .btn-secondary { width: 100%; }
+
+  .editor-toolbar { flex-direction: column; }
+  .editor-toolbar .btn-primary,
+  .editor-toolbar .ghost-button { width: 100%; min-width: 0; flex: 0 0 auto; }
+
+  .user-item { align-items: flex-start; flex-wrap: wrap; }
+  .user-item > div { min-width: 0; width: 100%; }
+  .user-item button { width: 100%; }
+  .list-item-meta, .announcement-admin-item p { overflow-wrap: anywhere; }
+}
+
+/* arcade workspace (list + form) */
+.arcade-workspace { display: flex; flex-direction: column; gap: var(--space-md); }
+.arcade-list-pane { display: block; }
+.arcade-form-pane { display: none; }
+.arcade-form-pane.expanded { display: block; animation: expandFade 0.2s ease; }
+@keyframes expandFade { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+/* On phones the editor is an inline detail card, directly below the selected
+   arcade.  The desktop media query below moves the same form back to its
+   unchanged right-hand column. */
+@media (max-width: 959px) {
+  .admin-arcade-list > .arcade-form-pane.expanded {
+    margin: calc(-1 * var(--space-xs)) 0 var(--space-md);
+    padding: var(--space-md);
+    background: var(--color-surface-alt);
+    border: 1px solid var(--color-border-primary);
+    border-radius: var(--radius-md);
+  }
+}
+
+/* pixel-card--transparent */
+.pixel-card--transparent { background: transparent; border: none; box-shadow: none; padding: 0; }
+.version-text { font-size: 11px; color: var(--color-text-tertiary); margin-top: var(--space-md); text-align: center; }
+
+/* ---- Scrollbar ---- */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 2px; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ---- Responsive: tablet ---- */
+@media (min-width: 640px) {
+  .mobile-container { max-width: 600px; }
+  .bottom-nav { max-width: 600px; }
+  .fab { right: max(var(--space-lg), calc(50% - 300px + var(--space-lg))); }
+  .stats-grid { grid-template-columns: repeat(4, 1fr); }
+  .form-grid { grid-template-columns: 1fr 1fr; }
+  .login-form { max-width: 440px; }
+}
+
+/* ---- Responsive: desktop ---- */
+@media (min-width: 960px) {
+  body { padding-bottom: 0; }
+  .mobile-container { max-width: 960px; box-shadow: 0 0 40px rgba(58,68,82,0.08); }
+  .bottom-nav { max-width: 960px; }
+  .fab { right: max(var(--space-lg), calc(50% - 480px + var(--space-lg))); }
+  .arcade-workspace { display: grid; grid-template-columns: 320px minmax(0, 1fr); align-items: start; }
+  .arcade-workspace .arcade-list-pane,
+  .arcade-workspace .arcade-form-pane { display: block !important; }
+  .back-to-list { display: none !important; }
+  .settings-form { grid-template-columns: 1fr 1fr; }
+  .settings-form label.wide { grid-column: 1 / -1; }
+}
+    </style>
   </head>
 
-  <body class="admin-body">
-    <main
-      class="admin-shell glass"
-      aria-labelledby="adminTitle"
-    >
-      <header class="admin-head">
-        <div>
-          <h1 id="adminTitle">机厅管理</h1>
-          <p>可视化编辑，保存后立即更新前台数据。</p>
+  <body>
+    <!-- Decorative background blobs -->
+    <div class="morandi-blob blob-1" aria-hidden="true"></div>
+    <div class="morandi-blob blob-2" aria-hidden="true"></div>
+
+    <!-- ============ LOGIN VIEW ============ -->
+    <section id="loginForm" class="login-view" aria-labelledby="loginTitle">
+      <div class="login-container">
+        <div class="login-logo">
+          <div class="login-logo-circle">
+            <img src="/logo.png" alt="logo">
+          </div>
+          <div class="login-title" id="loginTitle">管理后台</div>
+          <div class="login-subtitle">How to Maimai in AHU</div>
         </div>
 
-        <div class="admin-actions">
-          <a class="ghost-button" href="/">查看前台</a>
-
-          <button
-            id="logoutBtn"
-            class="ghost-button hidden"
-            type="button"
-          >
-            退出
-          </button>
-        </div>
-      </header>
-
-      <section
-        id="loginForm"
-        class="admin-auth-panel"
-        aria-labelledby="loginTitle"
-      >
-        <div>
-          <strong id="loginTitle">管理员入口</strong>
-          <p>使用 admin 或 contributor 账号进入后台。</p>
-        </div>
-
-        <form class="admin-auth-form">
-          <label>
-            <span>账号</span>
-            <input
-              name="username"
-              autocomplete="username"
-              required
-            >
-          </label>
-
-          <label>
-            <span>密码</span>
-            <input
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              required
-            >
-          </label>
-
-          <button type="submit">进入后台</button>
-        </form>
-
-        <p
-          id="loginMsg"
-          class="form-message"
-          role="status"
-          aria-live="polite"
-        ></p>
-      </section>
-
-      <section
-        id="managerPanel"
-        class="manager-panel hidden"
-      >
-        <aside
-          class="manager-list"
-          aria-label="机厅列表"
-        >
-          <div class="manager-list-head">
-            <strong>机厅列表</strong>
-            <button id="addBtn" type="button">新增</button>
+        <form class="admin-auth-form login-form">
+          <div class="form-group">
+            <label class="form-label" for="loginUsername">账号</label>
+            <input class="pixel-input" id="loginUsername" name="username" placeholder="请输入管理员账号" autocomplete="username" required>
           </div>
 
-          <div
-            id="arcadeAdminList"
-            class="admin-arcade-list"
-          ></div>
-        </aside>
+          <div class="form-group">
+            <label class="form-label" for="loginPassword">密码</label>
+            <input class="pixel-input" id="loginPassword" name="password" type="password" placeholder="请输入密码" autocomplete="current-password" required>
+          </div>
 
-        <div class="admin-workbench">
-          <section
-            class="user-panel"
-            aria-labelledby="userManageTitle"
-          >
-            <div class="manager-list-head">
-              <strong id="userManageTitle">账号管理</strong>
+          <button type="submit" class="btn-primary">进入后台</button>
 
-              <span
-                id="userMsg"
-                class="form-message"
-                role="status"
-                aria-live="polite"
-              ></span>
+          <p id="loginMsg" class="form-message" role="status" aria-live="polite"></p>
+          <div class="login-helper">使用 admin 或 contributor 账号登录</div>
+        </form>
+
+        <div class="login-footer">
+          <a href="/">&larr; 返回前台</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MANAGER APP SHELL ============ -->
+    <section id="managerPanel" class="hidden">
+      <div class="mobile-container">
+
+        <!-- ===== Dashboard / 首页 ===== -->
+        <section data-admin-section-panel="dashboard" class="admin-section-active">
+          <div class="profile-header">
+            <div class="profile-info">
+              <div class="profile-avatar" id="dashAvatar">M</div>
+              <div>
+                <div class="profile-name-row">
+                  <span class="profile-name" id="dashName">管理员</span>
+                  <span class="pixel-tag role-tag" id="dashRole">维护者</span>
+                </div>
+                <div class="profile-role">欢迎回到管理后台</div>
+              </div>
+            </div>
+          </div>
+
+          <main class="page-content">
+            <div class="stats-grid">
+              <div class="stat-card">
+                <div class="stat-value" id="statArcades">0</div>
+                <div class="stat-label">机厅总数</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="statUsers">0</div>
+                <div class="stat-label">注册用户</div>
+              </div>
+              <div class="stat-card warning">
+                <div class="stat-value" id="statPending">—</div>
+                <div class="stat-label">数据状态</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-value" id="statVersion">v1</div>
+                <div class="stat-label">后台版本</div>
+              </div>
             </div>
 
+            <div class="section-title"><span>快捷操作</span></div>
+            <div class="actions-grid">
+              <button type="button" class="action-item" data-admin-section="arcadeForm">
+                <span class="action-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 5V3M17 5V3M3 9h18"/><rect x="7" y="12" width="4" height="4" rx="0.5"/><rect x="13" y="12" width="4" height="4" rx="0.5"/></svg>
+                </span>
+                <span class="action-label">机厅管理</span>
+              </button>
+              <button type="button" class="action-item" data-admin-section="userPanel">
+                <span class="action-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M21 18c0-2.2-1.7-4-4-4"/></svg>
+                </span>
+                <span class="action-label">用户管理</span>
+              </button>
+              <button type="button" class="action-item" data-admin-section="announcementPanel">
+                <span class="action-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 2.5-1 4-2 5h16c-1-1-2-2.5-2-5z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+                </span>
+                <span class="action-label">公告发布</span>
+              </button>
+              <button type="button" class="action-item" data-admin-section="settingsPanel">
+                <span class="action-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
+                </span>
+                <span class="action-label">系统设置</span>
+              </button>
+            </div>
+
+            <div class="section-title"><span>最近活动</span></div>
+            <div class="list-item">
+              <div class="color-block success"></div>
+              <div class="list-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M21 3v6h-6"/></svg>
+              </div>
+              <div class="list-item-content">
+                <div class="list-item-title">同步机厅数据</div>
+                <div class="list-item-meta">从远端拉取最新机厅列表</div>
+              </div>
+              <div class="list-item-arrow">›</div>
+            </div>
+            <div class="list-item">
+              <div class="color-block info"></div>
+              <div class="list-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/></svg>
+              </div>
+              <div class="list-item-content">
+                <div class="list-item-title">新增机厅</div>
+                <div class="list-item-meta">手动添加新的舞萌机厅</div>
+              </div>
+              <div class="list-item-arrow">›</div>
+            </div>
+            <button type="button" class="list-item" data-admin-section="announcementPanel">
+              <div class="color-block warning"></div>
+              <div class="list-item-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H4z"/><path d="M8 20h8M12 16v4"/></svg>
+              </div>
+              <div class="list-item-content">
+                <div class="list-item-title">发布站点公告</div>
+                <div class="list-item-meta">通知玩家营业信息变更</div>
+              </div>
+              <div class="list-item-arrow">›</div>
+            </button>
+          </main>
+        </section>
+
+        <!-- ===== Arcade management / 机厅 ===== -->
+        <section data-admin-section-panel="arcadeForm">
+          <header class="mobile-header">
+            <h1>机厅管理</h1>
+            <div class="header-action">
+              <button id="syncArcadesBtn" type="button" class="header-text-btn">同步</button>
+              <button id="addBtn" type="button" class="header-text-btn">+ 新增</button>
+            </div>
+          </header>
+
+          <main class="page-content">
+            <div class="arcade-workspace" id="arcadeWorkspace">
+              <!-- List pane -->
+              <div class="arcade-list-pane">
+                <div class="manager-list-head">
+                  <strong>机厅列表</strong>
+                  <span class="pixel-tag" id="arcadeCountTag">0 间</span>
+                </div>
+                <div id="arcadeAdminList" class="admin-arcade-list"></div>
+              </div>
+
+              <!-- Form pane -->
+              <div class="arcade-form-pane">
+                <button type="button" class="ghost-button back-to-list" id="backToList" style="margin-bottom: var(--space-md);">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M18 15l-6-6-6 6"/></svg>
+                  收起编辑
+                </button>
+
+                <form id="arcadeForm" class="arcade-form">
+                  <section class="geo-panel">
+                    <div class="geo-head">
+                      <strong>百度搜索定位</strong>
+                      <span id="geoSearchMsg" class="form-message" role="status" aria-live="polite"></span>
+                    </div>
+                    <div class="geo-toolbar">
+                      <input id="geoKeyword" class="pixel-input" type="search" placeholder="输入机厅名、商场名或地址" aria-label="位置搜索关键词">
+                      <button id="geoSearchBtn" type="button" class="btn-secondary btn-sm">搜索位置</button>
+                    </div>
+                    <div id="geoResults" class="geo-results hidden" aria-live="polite"></div>
+                  </section>
+
+                  <div class="form-grid">
+                    <label>
+                      <span>机厅名称</span>
+                      <input class="pixel-input" name="name">
+                    </label>
+                    <label>
+                      <span>地点类型</span>
+                      <select class="pixel-select" name="kind">
+                        <option value="arcade">机厅（支持 MaiJ 查卡）</option>
+                        <option value="other">其他地点（不支持查卡）</option>
+                      </select>
+                    </label>
+                    <label>
+                      <span>区域</span>
+                      <input class="pixel-input" name="district">
+                    </label>
+                    <label>
+                      <span>地址</span>
+                      <input class="pixel-input" name="address">
+                    </label>
+                    <label>
+                      <span>纬度 lat</span>
+                      <input class="pixel-input" name="lat" type="number" step="0.000001" inputmode="decimal">
+                    </label>
+                    <label>
+                      <span>经度 lng</span>
+                      <input class="pixel-input" name="lng" type="number" step="0.000001" inputmode="decimal">
+                    </label>
+                    <label>
+                      <span>距离</span>
+                      <input class="pixel-input" name="distance">
+                    </label>
+                    <label>
+                      <span>机台数</span>
+                      <input class="pixel-input" name="machines" type="number" min="0" max="99">
+                    </label>
+                    <label>
+                      <span>状态</span>
+                      <input class="pixel-input" name="status">
+                    </label>
+                    <label>
+                      <span>价格</span>
+                      <input class="pixel-input" name="price">
+                    </label>
+                    <label>
+                      <span>营业时间</span>
+                      <input class="pixel-input" name="hours">
+                    </label>
+                    <label class="wide">
+                      <span>标签（逗号分隔）</span>
+                      <input class="pixel-input" name="tags">
+                    </label>
+                    <label class="wide">
+                      <span>备注</span>
+                      <textarea class="pixel-textarea" name="note" rows="4"></textarea>
+                    </label>
+                    <label class="wide arcade-image-field">
+                      <span>机厅图片</span>
+                      <input id="arcadeImage" name="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+                      <small>支持 PNG、JPG、WebP、GIF，单张不超过 2MB。</small>
+                      <div id="arcadeImagePreview" class="arcade-image-preview"></div>
+                      <button id="removeArcadeImage" type="button" class="ghost-button btn-sm">移除当前图片</button>
+                    </label>
+                  </div>
+
+                  <div class="editor-toolbar">
+                    <button id="saveBtn" type="submit" class="btn-primary">保存修改</button>
+                    <button id="deleteBtn" type="button" class="ghost-button">删除当前机厅</button>
+                    <button id="toggleJsonBtn" type="button" class="ghost-button">高级 JSON</button>
+                  </div>
+
+                  <p id="saveMsg" class="form-message" role="status" aria-live="polite"></p>
+
+                  <section id="jsonTools" class="json-tools hidden">
+                    <div class="editor-toolbar">
+                      <button id="syncJsonBtn" type="button" class="ghost-button btn-sm">从表单同步到 JSON</button>
+                      <button id="applyJsonBtn" type="button" class="ghost-button btn-sm">应用 JSON 到表单</button>
+                    </div>
+                    <textarea id="jsonEditor" spellcheck="false" aria-label="JSON 编辑器"></textarea>
+                  </section>
+                </form>
+              </div>
+            </div>
+          </main>
+        </section>
+
+        <!-- ===== User management / 用户 ===== -->
+        <section data-admin-section-panel="userPanel">
+          <header class="mobile-header">
+            <h1>账号管理</h1>
+            <div class="header-action">
+              <span id="userMsg" class="form-message" role="status" aria-live="polite"></span>
+            </div>
+          </header>
+
+          <main class="page-content">
             <form id="userForm" class="user-form">
-              <input
-                name="username"
-                aria-label="用户名"
-                placeholder="用户名"
-                autocomplete="off"
-              >
-
-              <input
-                name="password"
-                aria-label="密码"
-                type="password"
-                placeholder="密码（至少 8 位）"
-                autocomplete="new-password"
-              >
-
-              <input
-                name="email"
-                aria-label="邮箱"
-                type="email"
-                placeholder="邮箱（可选）"
-                autocomplete="off"
-              >
-
-              <select
-                name="role"
-                aria-label="账号角色"
-              >
-                <option value="user">普通账号</option>
-                <option value="admin">管理员</option>
-                <option value="contributor">维护者</option>
-              </select>
-
-              <button type="submit">创建</button>
+              <label>
+                <span>用户名</span>
+                <input class="pixel-input" name="username" placeholder="用户名" autocomplete="off">
+              </label>
+              <label>
+                <span>密码</span>
+                <input class="pixel-input" name="password" type="password" placeholder="密码（至少 8 位）" autocomplete="new-password">
+              </label>
+              <label>
+                <span>邮箱（可选）</span>
+                <input class="pixel-input" name="email" type="email" placeholder="邮箱" autocomplete="off">
+              </label>
+              <label>
+                <span>账号角色</span>
+                <select class="pixel-select" name="role">
+                  <option value="user">普通账号</option>
+                  <option value="admin">管理员</option>
+                  <option value="contributor">维护者</option>
+                </select>
+              </label>
+              <button type="submit" class="btn-primary">创建账号</button>
             </form>
 
+            <div class="section-title"><span>用户列表</span></div>
             <div id="userList" class="user-list"></div>
-          </section>
+          </main>
+        </section>
 
-          <section
-            id="settingsPanel"
-            class="settings-panel hidden"
-          >
-            <div class="manager-list-head">
-              <strong>维护者配置</strong>
+        <!-- ===== Announcements / 公告 ===== -->
+        <section data-admin-section-panel="announcementPanel">
+          <header class="mobile-header">
+            <h1>公告管理</h1>
+            <div class="header-action">
+              <span id="announcementMsg" class="form-message" role="status" aria-live="polite"></span>
+            </div>
+          </header>
 
-              <span
-                id="settingsMsg"
-                class="form-message"
-                role="status"
-                aria-live="polite"
-              ></span>
+          <main class="page-content">
+            <form id="announcementForm" class="announcement-admin-form">
+              <label>
+                <span>公告标题</span>
+                <input class="pixel-input" name="title" placeholder="公告标题" maxlength="80" required>
+              </label>
+              <label>
+                <span>公告内容</span>
+                <textarea class="pixel-textarea" name="content" rows="4" placeholder="公告内容" maxlength="2000" required></textarea>
+              </label>
+              <button type="submit" class="btn-primary">发布公告</button>
+            </form>
+
+            <div class="section-title"><span>历史公告</span></div>
+            <div id="announcementList" class="announcement-admin-list"></div>
+          </main>
+        </section>
+
+        <!-- ===== Settings / 我的 ===== -->
+        <section data-admin-section-panel="settingsPanel">
+          <div class="profile-header">
+            <div class="profile-info">
+              <div class="profile-avatar">M</div>
+              <div>
+                <div class="profile-name-row">
+                  <span class="profile-name">我的设置</span>
+                </div>
+                <div class="profile-role">维护者配置与系统选项</div>
+              </div>
+            </div>
+          </div>
+
+          <main class="page-content" style="margin-top: -20px;">
+            <div class="pixel-card">
+              <button type="button" class="list-item" data-admin-section="basePointPanel">
+                <div class="list-item-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                </div>
+                <div class="list-item-content">
+                  <div class="list-item-title">基准点管理</div>
+                  <div class="list-item-meta">距离计算参考点</div>
+                </div>
+                <div class="list-item-arrow">›</div>
+              </button>
+              <a class="list-item" href="/">
+                <div class="list-item-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9"/><path d="M5 10v10h14V10"/></svg>
+                </div>
+                <div class="list-item-content">
+                  <div class="list-item-title text-primary" style="color: var(--color-primary);">查看前台</div>
+                  <div class="list-item-meta">回到玩家页面</div>
+                </div>
+                <div class="list-item-arrow">›</div>
+              </a>
             </div>
 
-            <form
-              id="settingsForm"
-              class="settings-form"
-            >
+            <div class="section-title"><span>维护者配置</span></div>
+            <span id="settingsMsg" class="form-message" role="status" aria-live="polite" style="display:block;"></span>
+
+            <form id="settingsForm" class="settings-form">
               <label>
                 <span>百度 JS API AK</span>
-                <input
-                  name="baiduMapAk"
-                  autocomplete="off"
-                >
+                <input class="pixel-input" name="baiduMapAk" autocomplete="off">
               </label>
-
               <label>
                 <span>百度 Web API AK</span>
-                <input
-                  name="baiduRouteAk"
-                  autocomplete="off"
-                  placeholder="********"
-                >
+                <input class="pixel-input" name="baiduRouteAk" autocomplete="off" placeholder="********">
               </label>
-
               <label>
                 <span>坐标类型</span>
-                <select name="baiduCoordType">
+                <select class="pixel-select" name="baiduCoordType">
                   <option value="wgs84">wgs84</option>
                   <option value="gcj02">gcj02</option>
                   <option value="bd09ll">bd09ll</option>
                 </select>
               </label>
-
               <label>
                 <span>SMTP Host</span>
-                <input
-                  name="smtpHost"
-                  placeholder="smtp.office365.com"
-                >
+                <input class="pixel-input" name="smtpHost" placeholder="smtp.qq.com">
               </label>
-
               <label>
                 <span>SMTP Port</span>
-                <input
-                  name="smtpPort"
-                  type="number"
-                  min="1"
-                  max="65535"
-                  placeholder="587"
-                >
+                <input class="pixel-input" name="smtpPort" type="number" min="1" max="65535" placeholder="465">
               </label>
-
               <label class="check-row">
-                <input
-                  name="smtpSecure"
-                  type="checkbox"
-                >
+                <input name="smtpSecure" type="checkbox">
                 <span>SMTP SSL 直连</span>
               </label>
-
               <label>
                 <span>SMTP 发信邮箱</span>
-                <input
-                  name="smtpUser"
-                  type="email"
-                  autocomplete="off"
-                >
+                <input class="pixel-input" name="smtpUser" type="email" autocomplete="off">
               </label>
-
               <label>
                 <span>SMTP 授权码</span>
-                <input
-                  name="smtpPass"
-                  type="password"
-                  autocomplete="new-password"
-                  placeholder="********"
-                >
+                <input class="pixel-input" name="smtpPass" type="password" autocomplete="new-password" placeholder="********">
               </label>
-
               <label>
                 <span>From 邮箱</span>
-                <input
-                  name="smtpFrom"
-                  type="email"
-                  autocomplete="off"
-                >
+                <input class="pixel-input" name="smtpFrom" type="email" autocomplete="off">
               </label>
-
               <label>
                 <span>IMAP Host</span>
-                <input
-                  name="imapHost"
-                  placeholder="outlook.office365.com"
-                >
+                <input class="pixel-input" name="imapHost" placeholder="imap.qq.com">
               </label>
-
               <label>
                 <span>IMAP Port</span>
-                <input
-                  name="imapPort"
-                  type="number"
-                  min="1"
-                  max="65535"
-                  placeholder="993"
-                >
+                <input class="pixel-input" name="imapPort" type="number" min="1" max="65535" placeholder="993">
               </label>
-
               <label>
                 <span>IMAP 账号</span>
-                <input
-                  name="imapUser"
-                  type="email"
-                  autocomplete="off"
-                >
+                <input class="pixel-input" name="imapUser" type="email" autocomplete="off">
               </label>
-
               <label>
                 <span>IMAP 密码/应用密码</span>
-                <input
-                  name="imapPass"
-                  type="password"
-                  autocomplete="new-password"
-                  placeholder="********"
-                >
+                <input class="pixel-input" name="imapPass" type="password" autocomplete="new-password" placeholder="********">
               </label>
-
-              <label>
+              <label class="wide">
                 <span>允许注册的邮箱域名</span>
-                <input
-                  name="allowedEmailDomains"
-                  placeholder="outlook.com, hotmail.com, live.com"
-                >
+                <input class="pixel-input" name="allowedEmailDomains" placeholder="outlook.com, hotmail.com, live.com">
               </label>
-
               <label class="wide">
                 <span>指定邮箱白名单（可选）</span>
-                <textarea
-                  name="allowedRegistrationEmails"
-                  rows="3"
-                ></textarea>
+                <textarea class="pixel-textarea" name="allowedRegistrationEmails" rows="3"></textarea>
               </label>
-
               <label class="check-row">
-                <input
-                  name="registrationEnabled"
-                  type="checkbox"
-                >
+                <input name="registrationEnabled" type="checkbox">
                 <span>开启邮箱验证注册</span>
               </label>
-
-              <button type="submit">
-                保存维护配置
-              </button>
+              <button type="submit" class="btn-primary">保存维护配置</button>
             </form>
-          </section>
 
-          <form
-            id="arcadeForm"
-            class="arcade-form"
-          >
-            <section class="geo-panel">
-              <div class="geo-head">
-                <strong>百度搜索定位</strong>
-
-                <span
-                  id="geoSearchMsg"
-                  class="form-message"
-                  role="status"
-                  aria-live="polite"
-                ></span>
-              </div>
-
-              <div class="geo-toolbar">
-                <input
-                  id="geoKeyword"
-                  type="search"
-                  aria-label="位置搜索关键词"
-                  placeholder="输入机厅名、商场名或详细地址"
-                >
-
-                <button
-                  id="geoSearchBtn"
-                  type="button"
-                >
-                  搜索位置
-                </button>
-              </div>
-
-              <div
-                id="geoResults"
-                class="geo-results hidden"
-                aria-live="polite"
-              ></div>
-            </section>
-
-            <div class="form-grid">
-              <label>
-                <span>机厅名称</span>
-                <input name="name" required>
-              </label>
-
-              <label>
-                <span>区域</span>
-                <input name="district">
-              </label>
-
-              <label class="wide">
-                <span>地址</span>
-                <input name="address" required>
-              </label>
-
-              <label>
-                <span>纬度 lat</span>
-                <input
-                  name="lat"
-                  type="number"
-                  step="0.000001"
-                  inputmode="decimal"
-                  required
-                >
-              </label>
-
-              <label>
-                <span>经度 lng</span>
-                <input
-                  name="lng"
-                  type="number"
-                  step="0.000001"
-                  inputmode="decimal"
-                  required
-                >
-              </label>
-
-              <label>
-                <span>距离</span>
-                <input name="distance">
-              </label>
-
-              <label>
-                <span>机台数</span>
-                <input
-                  name="machines"
-                  type="number"
-                  min="0"
-                  max="99"
-                >
-              </label>
-
-              <label>
-                <span>状态</span>
-                <input name="status">
-              </label>
-
-              <label>
-                <span>价格</span>
-                <input name="price">
-              </label>
-
-              <label>
-                <span>营业时间</span>
-                <input name="hours">
-              </label>
-
-              <label class="wide">
-                <span>标签（用逗号分隔）</span>
-                <input name="tags">
-              </label>
-
-              <label class="wide">
-                <span>备注</span>
-                <textarea
-                  name="note"
-                  rows="4"
-                ></textarea>
-              </label>
+            <div class="pixel-card pixel-card--transparent">
+              <button id="logoutBtn" type="button" class="btn-secondary btn-block" style="color: var(--state-error);">退出登录</button>
+              <div class="version-text">How to Maimai in AHU Admin v1.2</div>
             </div>
+          </main>
+        </section>
 
-            <div class="editor-toolbar">
-              <button
-                id="saveBtn"
-                type="submit"
-              >
-                保存修改
-              </button>
-
-              <button
-                id="deleteBtn"
-                type="button"
-                class="ghost-button"
-              >
-                删除当前机厅
-              </button>
-
-              <button
-                id="toggleJsonBtn"
-                type="button"
-                class="ghost-button"
-              >
-                高级 JSON
-              </button>
+        <!-- ===== Base points / 基准点（子视图）===== -->
+        <section data-admin-section-panel="basePointPanel">
+          <header class="mobile-header">
+            <button type="button" class="header-back" data-admin-section="settingsPanel" aria-label="返回">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <h1>基准点管理</h1>
+            <div class="header-action">
+              <span id="basePointMsg" class="form-message" role="status" aria-live="polite"></span>
             </div>
+          </header>
 
-            <p
-              id="saveMsg"
-              class="form-message"
-              role="status"
-              aria-live="polite"
-            ></p>
+          <main class="page-content">
+            <form id="basePointForm" class="announcement-admin-form">
+              <label>
+                <span>编号</span>
+                <input class="pixel-input" name="id" placeholder="例如 qianyuan" maxlength="40" required>
+              </label>
+              <label>
+                <span>名称</span>
+                <input class="pixel-input" name="name" placeholder="例如磬苑校区" maxlength="40" required>
+              </label>
+              <label>
+                <span>纬度</span>
+                <input class="pixel-input" name="lat" type="number" step="0.000001" placeholder="纬度" required>
+              </label>
+              <label>
+                <span>经度</span>
+                <input class="pixel-input" name="lng" type="number" step="0.000001" placeholder="经度" required>
+              </label>
+              <label class="check-row">
+                <input name="isDefault" type="checkbox">
+                <span>设为默认基准点</span>
+              </label>
+              <button type="submit" class="btn-primary">保存基准点</button>
+            </form>
 
-            <section
-              id="jsonTools"
-              class="json-tools hidden"
-            >
-              <div class="editor-toolbar">
-                <button
-                  id="syncJsonBtn"
-                  type="button"
-                  class="ghost-button"
-                >
-                  从表单同步到 JSON
-                </button>
+            <div class="section-title"><span>已有基准点</span></div>
+            <div id="basePointList" class="announcement-admin-list"></div>
+          </main>
+        </section>
 
-                <button
-                  id="applyJsonBtn"
-                  type="button"
-                  class="ghost-button"
-                >
-                  应用 JSON 到表单
-                </button>
-              </div>
+        <!-- ===== Bottom navigation ===== -->
+        <nav class="bottom-nav" aria-label="主导航">
+          <button type="button" class="nav-item" data-admin-section="dashboard">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+            </span>
+            <span>首页</span>
+          </button>
+          <button type="button" class="nav-item active" data-admin-section="arcadeForm">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 5V3M17 5V3M3 9h18" stroke-linecap="round"/><rect x="7" y="12" width="4" height="4" rx="0.5" fill="currentColor" stroke="none"/><rect x="13" y="12" width="4" height="4" rx="0.5" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <span>机厅</span>
+          </button>
+          <button type="button" class="nav-item" data-admin-section="userPanel">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M21 18c0-2.2-1.7-4-4-4"/></svg>
+            </span>
+            <span>用户</span>
+          </button>
+          <button type="button" class="nav-item" data-admin-section="announcementPanel">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 2.5-1 4-2 5h16c-1-1-2-2.5-2-5z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+            </span>
+            <span>公告</span>
+          </button>
+          <button type="button" class="nav-item" data-admin-section="settingsPanel">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/></svg>
+            </span>
+            <span>我的</span>
+          </button>
+        </nav>
 
-              <textarea
-                id="jsonEditor"
-                spellcheck="false"
-                aria-label="JSON 编辑器"
-              ></textarea>
-            </section>
-          </form>
-        </div>
-      </section>
-    </main>
+      </div>
+    </section>
 
-    <script src="/admin.js"></script>
+    <script src="/js/errors.js"></script>
+    <script src="/js/admin.js"></script>
+    <script>
+/* ============================================
+   页面交互增强（不修改 admin.js 逻辑）
+   ============================================ */
+(function () {
+  'use strict';
+
+  var managerPanel = document.getElementById('managerPanel');
+  var arcadeList = document.getElementById('arcadeAdminList');
+  var userList = document.getElementById('userList');
+  var statArcades = document.getElementById('statArcades');
+  var statUsers = document.getElementById('statUsers');
+  var arcadeCountTag = document.getElementById('arcadeCountTag');
+  var dashName = document.getElementById('dashName');
+  var dashRole = document.getElementById('dashRole');
+  var dashAvatar = document.getElementById('dashAvatar');
+
+  // 1) 登录成功后自动切到「首页」仪表盘
+  var switched = false;
+  var mpObserver = new MutationObserver(function () {
+    if (!managerPanel) return;
+    var visible = !managerPanel.classList.contains('hidden');
+    if (visible && !switched) {
+      switched = true;
+      var dash = document.querySelector('[data-admin-section="dashboard"]');
+      if (dash) dash.click();
+      syncProfile();
+    } else if (!visible) {
+      switched = false;
+    }
+  });
+  if (managerPanel) mpObserver.observe(managerPanel, { attributes: true, attributeFilter: ['class'] });
+
+  // 2) 同步顶部用户信息（从 admin.js 渲染的用户列表第一条推断当前用户）
+  function syncProfile() {
+    try {
+      if (userList && userList.querySelector('.user-item')) {
+        var first = userList.querySelector('.user-item');
+        var name = first.querySelector('strong')?.textContent || '管理员';
+        if (dashName) dashName.textContent = name;
+        if (dashAvatar) dashAvatar.textContent = (name || 'M').slice(0, 1).toUpperCase();
+      }
+    } catch (e) {}
+  }
+
+  // 3) 仪表盘统计联动：监听机厅/用户列表变化
+  function updateArcadeCount() {
+    if (!arcadeList) return;
+    var n = arcadeList.querySelectorAll('[data-id]').length;
+    if (statArcades) statArcades.textContent = n;
+    if (arcadeCountTag) arcadeCountTag.textContent = n + ' 间';
+  }
+  function updateUserCount() {
+    if (!userList || !statUsers) return;
+    var n = userList.querySelectorAll('.user-item').length;
+    statUsers.textContent = n;
+    syncProfile();
+  }
+  if (arcadeList) {
+    var ao = new MutationObserver(updateArcadeCount);
+    ao.observe(arcadeList, { childList: true, subtree: true });
+    updateArcadeCount();
+  }
+  if (userList) {
+    var uo = new MutationObserver(updateUserCount);
+    uo.observe(userList, { childList: true, subtree: true });
+    updateUserCount();
+  }
+
+  // 4) 底部导航激活态修正：基准点子视图时高亮「我的」
+  document.querySelectorAll('[data-admin-section]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var target = btn.getAttribute('data-admin-section');
+      var navItems = document.querySelectorAll('.bottom-nav .nav-item');
+      navItems.forEach(function (n) { n.classList.remove('active'); });
+      if (target === 'basePointPanel') {
+        var settingsNav = document.querySelector('.bottom-nav .nav-item[data-admin-section="settingsPanel"]');
+        if (settingsNav) settingsNav.classList.add('active');
+      } else {
+        var match = document.querySelector('.bottom-nav .nav-item[data-admin-section="' + target + '"]');
+        if (match) match.classList.add('active');
+      }
+    });
+  });
+})();
+    </script>
   </body>
 </html>

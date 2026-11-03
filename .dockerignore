@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+node_modules
+data
+data-backup*
+**/*backup*
+*.log
+*.tmp
+*.pem
+*.key
+README.md
