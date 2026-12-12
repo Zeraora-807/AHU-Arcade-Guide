@@ -15,6 +15,8 @@ const state = {
   map: null,
   markers: new Map(),
   routeLayer: null,
+  routeRequest: 0,
+  weatherRequest: 0,
   routeMode: "walking",
   routeTargetId: "",
   subwayMap: null,
@@ -114,7 +116,10 @@ function setView(view) {
   }
   if (view === "detail") renderDetail();
   if (view === "account") renderAccount();
-  if (view === "people-count") renderPeopleSelect();
+  if (view === "people-count") {
+    if (state.selectedId && state.selectedId !== $("peopleSelect").value) $("peopleSearch").value = "";
+    renderPeopleSelect();
+  }
 }
 
 function routeModeName(mode) {
@@ -131,9 +136,11 @@ function openNavigation(arcadeId = state.selectedId) {
   const arcade = state.arcades.find((item) => item.id === arcadeId);
   if (!arcade) return;
   state.selectedId = arcade.id;
+  resetRoute();
   state.routeTargetId = arcade.id;
   $("routePanel").hidden = false;
   $("subwayPanel").hidden = true;
+  $("routeOrigin").textContent = `从${selectedBasePoint()?.name || "所选校区"}前往`;
   $("routeTargetName").textContent = arcade.name;
   $("routeSummary").textContent = `选择${routeModeName(state.routeMode)}后开始导航`;
   $("routeSteps").innerHTML = `<div class="route-steps-empty">路线规划后显示详细走法</div>`;
@@ -142,6 +149,13 @@ function openNavigation(arcadeId = state.selectedId) {
 
 function closeRoutePanel() {
   $("routePanel").hidden = true;
+  resetRoute();
+}
+
+function resetRoute() {
+  state.routeRequest++;
+  $("routeStartBtn").disabled = false;
+  $("routeSteps").textContent = "";
   if (state.routeLayer && state.map) {
     if (state.provider === "leaflet") state.map.removeLayer(state.routeLayer);
     else state.map.removeOverlay(state.routeLayer);
@@ -153,6 +167,8 @@ async function requestRoute() {
   const arcade = state.arcades.find((item) => item.id === state.routeTargetId);
   if (!arcade) return;
   const home = state.config?.home || { lat: 31.84671, lng: 117.24924 };
+  resetRoute();
+  const request = state.routeRequest;
   $("routeStartBtn").disabled = true;
   $("routeSummary").textContent = `正在规划${routeModeName(state.routeMode)}路线…`;
   try {
@@ -162,13 +178,15 @@ async function requestRoute() {
       mode: state.routeMode
     });
     const route = await apiJson(`/api/route?${query}`, { headers: {} });
+    if (request !== state.routeRequest) return;
     drawRoute(route);
     $("routeSummary").textContent = `${routeModeName(state.routeMode)} · ${formatRouteDistance(route.distance)} · ${Math.ceil(Number(route.duration || 0) / 60)} 分钟${route.cached ? " · 缓存" : ""}`;
     renderRouteSteps(route.steps);
   } catch (error) {
+    if (request !== state.routeRequest) return;
     $("routeSummary").textContent = humanizeApiError(error.message) || "路线规划失败";
   } finally {
-    $("routeStartBtn").disabled = false;
+    if (request === state.routeRequest) $("routeStartBtn").disabled = false;
   }
 }
 
@@ -224,7 +242,7 @@ function loadSubwayScript(ak) {
 async function openSubwayMap() {
   const panel = $("subwayPanel");
   panel.hidden = false;
-  $("routePanel").hidden = true;
+  closeRoutePanel();
   const ak = state.config?.baiduMapAk;
   if (!ak) {
     $("subwayMap").textContent = "请先配置百度地图 AK";
@@ -249,7 +267,6 @@ async function loadSession() {
     const s = await apiJson("/api/session", { headers: {} });
     state.csrf = s.csrf || "";
     state.user = s.user || null;
-    syncUserBasePoint();
   } catch {
     state.csrf = "";
     state.user = null;
@@ -273,7 +290,10 @@ function selectedBasePoint() {
 
 function syncUserBasePoint() {
   const point = selectedBasePoint();
-  if (point && state.config) state.config.home = { lat: point.lat, lng: point.lng };
+  if (!point || !state.config) return;
+  const home = state.config.home;
+  if (home?.lat !== point.lat || home?.lng !== point.lng) closeRoutePanel();
+  state.config.home = { lat: point.lat, lng: point.lng };
 }
 
 /* ---------- 配置 ---------- */
@@ -287,17 +307,25 @@ async function loadConfig() {
 }
 
 /* ---------- 机厅列表 ---------- */
+let arcadeRequest = 0;
 async function loadArcades() {
+  const request = ++arcadeRequest;
   try {
-    state.arcades = await apiJson("/api/arcades", { headers: {} });
+    const list = await apiJson("/api/arcades", { headers: {} });
+    if (request !== arcadeRequest) return false;
+    if (!Array.isArray(list)) throw new Error("invalid_arcades");
+    state.arcades = list;
   } catch (e) {
-    state.arcades = [];
+    if (request !== arcadeRequest) return false;
+    if (!state.arcades.length) $("arcadeList").textContent = "加载机厅失败，请刷新重试";
     toast("加载机厅失败");
+    return false;
   }
   applySort();
   renderArcadeList();
-  renderPeopleSelect();
+  if (state.view === "people-count") renderPeopleSelect();
   if (state.map) renderMarkers();
+  return true;
 }
 
 function applySort() {
@@ -369,18 +397,50 @@ function renderArcadeList() {
 /* ---------- 人数查询 ---------- */
 function renderPeopleSelect() {
   const sel = $("peopleSelect");
-  if (!sel) return;
-  const list = state.arcades.filter((a) => a.kind !== "other" && a.name);
-  if (!list.length) {
-    sel.innerHTML = `<option value="">暂有机厅</option>`;
-    return;
+  const search = $("peopleSearch");
+  const q = search.value.trim().toLowerCase();
+  const list = state.arcades.filter((a) => a.kind !== "other" && a.name?.trim()
+    && (!q || `${a.name} ${a.address || ""}`.toLowerCase().includes(q)));
+  sel.disabled = !list.length;
+  sel.innerHTML = list.length
+    ? list.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")
+    : `<option value="">${q ? "未找到匹配的机厅" : "暂无机厅"}</option>`;
+  const selected = list.find((a) => a.id === state.selectedId) || list[0];
+  sel.value = selected?.id || "";
+  selectPeopleArcade(sel.value);
+}
+
+function selectPeopleArcade(id) {
+  if ($("peopleSelect").dataset.previousId !== id) {
+    $("peopleCntInp").value = "";
+    $("peopleMsg").textContent = "";
+    $("peopleSelect").dataset.previousId = id;
   }
-  sel.innerHTML = list.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("");
-  if (!state.selectedId || !list.find((a) => a.id === state.selectedId)) {
-    state.selectedId = list[0].id;
-  }
-  sel.value = state.selectedId;
+  state.selectedId = id;
   updatePeopleInfo();
+  syncPeopleControls();
+}
+
+function syncPeopleControls() {
+  const disabled = state.cardQuerying || !$("peopleSelect").value;
+  for (const id of ["peopleQueryBtn", "peopleSubmitBtn", "peopleCntInp", "peopleCountType"]) {
+    $(id).disabled = disabled;
+  }
+  $("peopleQueryAllBtn").disabled = state.cardQuerying;
+}
+
+function applyCardResult(id, result) {
+  const arcade = state.arcades.find((item) => item.id === id);
+  if (!arcade) return;
+  Object.assign(arcade, {
+    cardCount: result.cardCount,
+    maiCardCount: result.maiCardCount,
+    chuCardCount: result.chuCardCount,
+    cardUpdatedAt: result.cachedAtIso
+  });
+  applySort();
+  renderArcadeList();
+  if (state.selectedId === id) updatePeopleInfo();
 }
 
 function updatePeopleInfo() {
@@ -433,24 +493,22 @@ async function queryCardCount() {
   if (!state.user) { toast("请先登录"); setView("account"); return; }
   if (state.cardQuerying) return;
   state.cardQuerying = true;
-  const btn = $("peopleSubmitBtn");
-  if (btn) btn.disabled = true;
+  syncPeopleControls();
   $("peopleMsg").textContent = "正在查询实时人数…";
   try {
     const r = await apiJson(`/api/arcades/${encodeURIComponent(a.id)}/card`, { method: "POST", body: "{}" });
-    Object.assign(a, { cardCount: r.cardCount, maiCardCount: r.maiCardCount, chuCardCount: r.chuCardCount, cardUpdatedAt: r.cachedAtIso });
+    applyCardResult(a.id, r);
+    if (state.selectedId !== a.id) return;
     const box = $("peopleInfoCard")?.querySelector(".cnt-box");
     if (box) { box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash"); }
-    updatePeopleInfo();
-    renderArcadeList();
     $("peopleMsg").textContent = `舞萌 ${r.maiCardCount||0} · 中二 ${r.chuCardCount||0}（${r.cached ? "缓存" : "实时"}）`;
     toast("人数已更新");
   } catch (e) {
-    $("peopleMsg").textContent = humanizeApiError(e.message);
+    if (state.selectedId === a.id) $("peopleMsg").textContent = humanizeApiError(e.message);
     toast(humanizeApiError(e.message));
   } finally {
     state.cardQuerying = false;
-    if (btn) btn.disabled = false;
+    syncPeopleControls();
   }
 }
 
@@ -458,12 +516,14 @@ async function queryAllCardCount() {
   if (!state.user) { toast("请先登录"); setView("account"); return; }
   if (state.cardQuerying) return;
   state.cardQuerying = true;
-  const buttons = [$("peopleQueryBtn"), $("peopleQueryAllBtn")].filter(Boolean);
-  buttons.forEach((button) => { button.disabled = true; });
+  syncPeopleControls();
   $("peopleMsg").textContent = "正在查询所有机厅人数…";
   try {
     const result = await apiJson("/api/arcades/cards/query", { method: "POST", body: "{}" });
-    await loadArcades();
+    if (!await loadArcades()) {
+      $("peopleMsg").textContent = "查询完成，但机厅列表刷新失败";
+      return;
+    }
     $("peopleMsg").textContent = result.cached ? "已使用10分钟内缓存的人数数据" : "所有机厅人数查询完成";
     toast(result.cached ? "已使用缓存人数" : "所有机厅人数已更新");
   } catch (error) {
@@ -471,14 +531,14 @@ async function queryAllCardCount() {
     toast(humanizeApiError(error.message));
   } finally {
     state.cardQuerying = false;
-    buttons.forEach((button) => { button.disabled = false; });
+    syncPeopleControls();
   }
 }
 
 async function submitPeopleCount() {
   const inp = $("peopleCntInp");
   const type = $("peopleCountType")?.value || "total";
-  const v = Number(inp?.value);
+  const v = inp.valueAsNumber;
   if (!Number.isSafeInteger(v) || v < 0 || v > 999) { toast("请输入 0-999 之间的整数人数"); return; }
   const a = selectedArcade();
   if (!a) { toast("请先选择机厅"); return; }
@@ -486,31 +546,27 @@ async function submitPeopleCount() {
   if (state.cardQuerying) return;
 
   state.cardQuerying = true;
-  const btn = $("peopleSubmitBtn");
-  if (btn) btn.disabled = true;
+  syncPeopleControls();
   $("peopleMsg").textContent = "正在提交人数更新…";
   try {
     const r = await apiJson(`/api/arcades/${encodeURIComponent(a.id)}/card`, {
       method: "PUT",
       body: JSON.stringify({ type, count: v })
     });
-    Object.assign(a, {
-      cardCount: r.cardCount,
-      maiCardCount: r.maiCardCount,
-      chuCardCount: r.chuCardCount,
-      cardUpdatedAt: r.cachedAtIso
-    });
-    updatePeopleInfo();
-    renderArcadeList();
+    applyCardResult(a.id, r);
+    if (state.selectedId !== a.id) {
+      toast(`${a.name} 人数更新成功`);
+      return;
+    }
     $("peopleMsg").textContent = `已更新${type === "total" ? "总人数" : type === "mai" ? "舞萌" : "中二节奏"}：${v}`;
     if (inp) inp.value = "";
     toast("人数更新成功");
   } catch (e) {
-    $("peopleMsg").textContent = humanizeApiError(e.message);
+    if (state.selectedId === a.id) $("peopleMsg").textContent = humanizeApiError(e.message);
     toast(humanizeApiError(e.message));
   } finally {
     state.cardQuerying = false;
-    if (btn) btn.disabled = false;
+    syncPeopleControls();
   }
 }
 
@@ -690,6 +746,10 @@ function mapLocate() {
 /* ---------- 详情 ---------- */
 function renderDetail() {
   const a = selectedArcade();
+  $("detailUpdateBtn").disabled = !a || a.kind === "other";
+  state.weatherRequest++;
+  $("detailWeatherBtn").disabled = false;
+  $("detailWeatherBtn").textContent = "查询天气";
   const imgPh = $("detailImg");
   if (!a) {
     if (imgPh) imgPh.style.display = "flex";
@@ -795,10 +855,12 @@ async function loadWeather(arcade) {
   if (!card || !target) return;
   card.style.display = "block";
   const button = $("detailWeatherBtn");
-  if (button) { button.disabled = true; button.textContent = "查询中…"; }
+  const request = ++state.weatherRequest;
+  button.disabled = true; button.textContent = "查询中…";
   target.innerHTML = `<div class="t3">正在查询天气…</div>`;
   try {
     const weather = await apiJson(`/api/weather?arcadeId=${encodeURIComponent(arcade.id)}`, { headers: {} });
+    if (arcade.id !== state.selectedId || request !== state.weatherRequest) return;
     const now = weather.now;
     if (!now) throw new Error("weather_failed");
     const hours = (weather.forecastHours || []).map((item) => `
@@ -812,9 +874,10 @@ async function loadWeather(arcade) {
       ${forecasts ? `<div class="weather-forecast t3 mt2">${forecasts}</div>` : ""}`;
     showWeatherNotice(weather);
   } catch (error) {
+    if (arcade.id !== state.selectedId || request !== state.weatherRequest) return;
     target.innerHTML = `<div class="t3">${esc(humanizeApiError(error.message))}</div>`;
   } finally {
-    if (button) { button.disabled = false; button.textContent = "重新查询"; }
+    if (request === state.weatherRequest) { button.disabled = false; button.textContent = "重新查询"; }
   }
 }
 
@@ -884,9 +947,14 @@ async function loadAnnouncementHistory() {
 }
 
 /* ---------- 评论 ---------- */
+let commentRequest = 0;
 async function loadComments(arcadeId) {
+  const request = ++commentRequest;
+  $("detailCommentCount").textContent = "";
+  $("detailCommentList").textContent = "评论加载中…";
   try {
     const list = await apiJson(`/api/comments?arcadeId=${encodeURIComponent(arcadeId)}`, { headers: {} });
+    if (request !== commentRequest || arcadeId !== state.selectedId) return;
     state.comments = list;
     $("detailCommentCount").textContent = `(${list.length})`;
     $("detailCommentList").innerHTML = list.length ? list.map((c) => `
@@ -899,6 +967,7 @@ async function loadComments(arcadeId) {
         <p class="cmt-body">${esc(c.content)}</p>
       </div>`).join("") : `<p class="t3 tc">还没有评论，快来抢沙发</p>`;
   } catch {
+    if (request !== commentRequest || arcadeId !== state.selectedId) return;
     state.comments = [];
     $("detailCommentList").innerHTML = `<p class="t3 tc">评论加载失败</p>`;
   }
@@ -930,7 +999,8 @@ function renderCommentForm() {
     s.classList.add("active");
   });
   $("cmtSubmit").addEventListener("click", async () => {
-    const text = $("cmtText").value.trim();
+    const input = $("cmtText");
+    const text = input.value.trim();
     if (text.length < 2) { toast("评论至少 2 个字"); return; }
     const btn = $("cmtSubmit");
     btn.disabled = true;
@@ -941,8 +1011,9 @@ function renderCommentForm() {
         body: JSON.stringify({ arcadeId: state.selectedId, rating, content: text })
       });
       toast("评论已发表");
+      if (input !== $("cmtText")) return;
+      if (input.value.trim() === text) input.value = "";
       await loadComments(state.selectedId);
-      $("cmtText").value = "";
     } catch (e) {
       toast(humanizeApiError(e.message));
     } finally {
@@ -1105,6 +1176,8 @@ function bindAuthEvents() {
     try {
       const r = await apiJson("/api/login", { method: "POST", body: JSON.stringify({ username: f.get("username"), password: f.get("password") }) });
       state.csrf = r.csrf; state.user = r.user;
+      syncUserBasePoint();
+      await loadArcades();
       toast("登录成功");
       renderAccount();
     } catch (err) {
@@ -1122,6 +1195,8 @@ function bindAuthEvents() {
     try {
       const r = await apiJson("/api/register", { method: "POST", body: JSON.stringify({ username: f.get("username"), email: f.get("email"), password: f.get("password"), code: f.get("code") }) });
       state.csrf = r.csrf; state.user = r.user;
+      syncUserBasePoint();
+      await loadArcades();
       toast("注册成功");
       renderAccount();
     } catch (err) {
@@ -1151,8 +1226,15 @@ function bindProfileEvents() {
   const el = $("accountView");
   const logout = $("btnLogout");
   if (logout) logout.addEventListener("click", async () => {
-    await apiJson("/api/logout", { method: "POST", body: "{}" }).catch(() => {});
+    try {
+      await apiJson("/api/logout", { method: "POST", body: "{}" });
+    } catch {
+      toast("退出失败，请重试");
+      return;
+    }
     state.user = null; state.csrf = ""; state.myComments = [];
+    syncUserBasePoint();
+    await loadArcades();
     toast("已退出登录");
     state.accountTab = "login";
     renderAccount();
@@ -1215,21 +1297,9 @@ function bindNav() {
 /* ---------- 人数视图绑定 ---------- */
 function bindPeopleView() {
   const sel = $("peopleSelect");
-  if (sel) sel.addEventListener("change", () => {
-    state.selectedId = sel.value;
-    updatePeopleInfo();
-  });
+  sel.addEventListener("change", () => selectPeopleArcade(sel.value));
   const search = $("peopleSearch");
-  if (search) search.addEventListener("input", () => {
-    const q = search.value.trim().toLowerCase();
-    const list = state.arcades.filter((a) => a.kind !== "other" && a.name && (!q || `${a.name} ${a.address}`.toLowerCase().includes(q)));
-    sel.innerHTML = list.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("");
-    if (list.length && !list.find((a) => a.id === state.selectedId)) {
-      state.selectedId = list[0].id;
-      sel.value = state.selectedId;
-      updatePeopleInfo();
-    }
-  });
+  search.addEventListener("input", renderPeopleSelect);
   const searchBtn = $("peopleSearchBtn");
   if (searchBtn) searchBtn.addEventListener("click", () => {
     search?.dispatchEvent(new Event("input"));
@@ -1273,6 +1343,8 @@ function bindMapControls() {
   $("routeStartBtn")?.addEventListener("click", requestRoute);
   $("routeModes")?.querySelectorAll("[data-mode]").forEach((button) => {
     button.addEventListener("click", () => {
+      if (state.routeMode === button.dataset.mode) return;
+      resetRoute();
       state.routeMode = button.dataset.mode;
       $("routeModes").querySelectorAll("[data-mode]").forEach((item) => item.classList.toggle("active", item === button));
       $("routeSummary").textContent = `选择${routeModeName(state.routeMode)}后开始导航`;
@@ -1282,16 +1354,17 @@ function bindMapControls() {
 
 /* ---------- 启动 ---------- */
 async function init() {
+  setView("arcade-list");
+  $("arcadeList").textContent = "正在加载机厅…";
+  $("arcadeList").inert = true;
+  void loadActiveAnnouncement();
+  await Promise.all([loadConfig(), loadBasePoints(), loadSession(), loadArcades()]);
+  syncUserBasePoint();
   bindNav();
   bindSort();
   bindPeopleView();
   bindMapControls();
-  await loadConfig();
-  await loadBasePoints();
-  await loadSession();
-  await loadArcades();
-  await loadActiveAnnouncement();
-  setView("arcade-list");
+  $("arcadeList").inert = false;
 }
 
 document.addEventListener("DOMContentLoaded", init);

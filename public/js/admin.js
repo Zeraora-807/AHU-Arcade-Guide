@@ -724,6 +724,7 @@ removeArcadeImageBtn?.addEventListener("click", () => {
 document.querySelector("#addBtn").addEventListener("click", addArcade);
 
 syncArcadesBtn?.addEventListener("click", async () => {
+  if (!window.confirm("同步只新增机厅，保留已保存的资料。未保存的编辑会被刷新，继续吗？")) return;
   syncArcadesBtn.disabled = true;
   syncArcadesBtn.textContent = "同步中…";
   try {
@@ -733,7 +734,7 @@ syncArcadesBtn?.addEventListener("click", async () => {
     renderList();
     renderForm();
     syncJsonFromState();
-    saveMsg.textContent = `同步完成：新增 ${result.syncedCount || 0} 个，移除旧机厅 ${result.removedCount || 0} 个。`;
+    saveMsg.textContent = `同步完成：新增 ${result.syncedCount || 0} 家，已保留原有机厅及资料。`;
   } catch (error) {
     saveMsg.textContent = humanizeApiError(error.message);
   } finally {

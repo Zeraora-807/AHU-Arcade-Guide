@@ -51,4 +51,7 @@ const smoke = spawnSync(process.execPath, [path.join(root, "scripts", "smoke-sto
 });
 if (smoke.status !== 0) process.exit(smoke.status || 1);
 
+const tests = spawnSync(process.execPath, ["--test", "scripts/test-arcades.js"], { cwd: root, stdio: "inherit" });
+if (tests.status !== 0) process.exit(tests.status || 1);
+
 console.log("Project checks passed.");

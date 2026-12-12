@@ -1,3 +1,4 @@
+const crypto = require("node:crypto");
 const https = require("https");
 const zlib = require("zlib");
 const {
@@ -7,6 +8,54 @@ const {
   CARD_CACHE_TTL_MS,
   readLocalConfig
 } = require("../config");
+
+function isValidMaiJVenueName(name) {
+  const normalized = String(name || "").trim().toLowerCase();
+  return normalized.length >= 2 && !new Set([
+    "announcements", "placegames", "mai", "chu", "maimai", "chunithm", "舞萌", "中二节奏"
+  ]).has(normalized);
+}
+
+// The city response may be partial. Existing IDs link comments to local metadata.
+function mergeArcadeNames(existing, records, username) {
+  const names = new Set(existing.map((item) => String(item.name || "").trim().toLowerCase()));
+  const arcades = [...existing];
+  for (const record of records) {
+    const name = String(record.name || "").trim();
+    const key = name.toLowerCase();
+    if (!isValidMaiJVenueName(name) || names.has(key)) continue;
+    names.add(key);
+    arcades.push({
+      id: `arcade-${crypto.randomUUID()}`,
+      name,
+      kind: "arcade",
+      district: "",
+      address: "",
+      lat: null,
+      lng: null,
+      distance: "待填写",
+      machines: 0,
+      status: "待填写",
+      price: "",
+      hours: "",
+      tags: [],
+      note: "",
+      image: "",
+      updatedBy: username,
+      updatedAt: new Date().toISOString()
+    });
+  }
+  return arcades;
+}
+
+function parseCardUpdate(body) {
+  if (!["total", "mai", "chu"].includes(body?.type)) return null;
+  const raw = body.count;
+  if (typeof raw !== "number" && !(typeof raw === "string" && /^\d+$/.test(raw.trim()))) return null;
+  const count = Number(raw);
+  if (!Number.isSafeInteger(count) || count < 0 || count > 999) return null;
+  return { type: body.type, count };
+}
 
 function createCardService({ cardCache, cardQueryAttempts }) {
   function cardCount(item) {
@@ -252,4 +301,4 @@ function createCardService({ cardCache, cardQueryAttempts }) {
   };
 }
 
-module.exports = { createCardService };
+module.exports = { createCardService, parseCardUpdate, mergeArcadeNames };
