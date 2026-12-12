@@ -37,7 +37,7 @@
           </label>
           <div class="rel">
             <input type="text" class="inp" id="peopleSearch" placeholder="输入机厅名称..." style="padding-right:36px">
-            <button class="ic-btn" id="peopleSearchBtn">
+            <button class="ic-btn" id="peopleSearchBtn" aria-label="搜索机厅">
               <span class="icon w4 h4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
             </button>
           </div>
@@ -47,7 +47,7 @@
             <span class="icon w3 h3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
             选择机厅
           </label>
-          <select class="sel" id="peopleSelect"></select>
+          <select class="sel" id="peopleSelect" aria-label="选择机厅"></select>
         </div>
         <div class="card p4 mb3" id="peopleInfoCard">
           <div class="f jcb aic mb3">
@@ -92,13 +92,13 @@
               <option value="mai">舞萌</option>
               <option value="chu">中二节奏</option>
             </select>
-            <input type="number" class="inp f1" id="peopleCntInp" placeholder="输入最新人数" min="0" max="999">
+            <input type="number" class="inp f1" id="peopleCntInp" required placeholder="输入最新人数" min="0" max="999">
             <button class="btn-p" id="peopleSubmitBtn">
               <span class="icon w4 h4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
               提交更新
             </button>
           </div>
-          <p class="t3" id="peopleMsg" style="line-height:1.5">登录后可提交总人数或分游戏人数</p>
+          <p class="t3" id="peopleMsg" role="status" style="line-height:1.5">登录后可提交总人数或分游戏人数</p>
         </div>
       </section>
 
@@ -127,7 +127,7 @@
         <div class="route-panel" id="routePanel" hidden>
           <div class="f jcb aic mb2">
             <div>
-              <div class="t3">从安大龙河校区前往</div>
+              <div class="t3" id="routeOrigin">从所选校区前往</div>
               <h3 class="tl" id="routeTargetName">请选择机厅</h3>
             </div>
             <button class="panel-close" id="routeCloseBtn" type="button" aria-label="关闭导航">×</button>

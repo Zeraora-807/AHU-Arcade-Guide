@@ -138,7 +138,6 @@ const DEFAULT_BASE_POINTS = [
   { id: "longhe", name: "龙河校区", lat: 31.846709, lng: 117.249242, isDefault: true },
   { id: "qianyuan", name: "磬苑校区", lat: 31.767865, lng: 117.180065, isDefault: false }
 ];
-const PRESERVED_CAMPUS_ARCADE_IDS = new Set(["ahu-longhe", "arcade-1783336219879"]);
 
 function readBasePoints() {
   const points = readJsonFile(BASE_POINTS_FILE, DEFAULT_BASE_POINTS);
@@ -180,13 +179,6 @@ function arcadeDistanceView(arcade, basePoint) {
 
 function isCardArcade(arcade) {
   return Boolean(arcade && arcade.kind !== "other" && String(arcade.name || "").trim());
-}
-
-function isValidMaiJVenueName(name) {
-  const normalized = String(name || "").trim().toLowerCase();
-  return normalized.length >= 2 && !new Set([
-    "announcements", "placegames", "mai", "chu", "maimai", "chunithm", "舞萌", "中二节奏"
-  ]).has(normalized);
 }
 
 function qqNumberFromEmail(email) {
@@ -895,7 +887,7 @@ function maybeUpgradePassword(user, plainPassword) {
   writeJsonFile(USERS_FILE, store);
 }
 
-const { createCardService } = require("./services/cards");
+const { createCardService, parseCardUpdate, mergeArcadeNames } = require("./services/cards");
 const {
   cardCount,
   extractCardBreakdown,
@@ -1158,37 +1150,10 @@ async function handleApi(req, res, url) {
     try {
       const result = await queryAllCardData({ forceBulk: true });
       const existing = readArcades();
-      const preserved = existing.filter((item) => PRESERVED_CAMPUS_ARCADE_IDS.has(item.id));
-      const names = new Set(preserved.map((item) => String(item.name || "").trim().toLowerCase()));
-      const arcades = [...preserved];
-      let syncedCount = 0;
-      result.records.forEach((record) => {
-        const name = String(record.name || "").trim();
-        if (!isValidMaiJVenueName(name) || names.has(name.toLowerCase())) return;
-        arcades.push({
-          id: `arcade-${Date.now()}-${syncedCount}`,
-          name,
-          kind: "arcade",
-          district: "",
-          address: "",
-          lat: null,
-          lng: null,
-          distance: "待填写",
-          machines: 0,
-          status: "待填写",
-          price: "",
-          hours: "",
-          tags: [],
-          note: "",
-          image: "",
-          updatedBy: session.username,
-          updatedAt: new Date().toISOString()
-        });
-        names.add(name.toLowerCase());
-        syncedCount += 1;
-      });
-      const removedCount = Math.max(0, existing.length - preserved.length - syncedCount);
-      writeArcades(arcades);
+      const arcades = mergeArcadeNames(existing, result.records, session.username);
+      const syncedCount = arcades.length - existing.length;
+      const removedCount = 0;
+      if (syncedCount) writeArcades(arcades);
       appendAudit({ actor: session.username, action: "sync_arcade_names", syncedCount, removedCount, cached: result.cached });
       return json(res, 200, { arcades, syncedCount, removedCount, cached: result.cached });
     } catch (error) {
@@ -1237,11 +1202,9 @@ async function handleApi(req, res, url) {
       return json(res, 400, { error: error.message || "invalid_json" });
     }
 
-    const type = ["total", "mai", "chu"].includes(body.type) ? body.type : "";
-    const count = Number(body.count);
-    if (!type || !Number.isSafeInteger(count) || count < 0 || count > 999) {
-      return json(res, 400, { error: "invalid_card_update" });
-    }
+    const update = parseCardUpdate(body);
+    if (!update) return json(res, 400, { error: "invalid_card_update" });
+    const { type, count } = update;
 
     const uploaderId = Number(session.user?.qqId || qqNumberFromEmail(session.user?.email));
     const uploaderGroupId = Number(MAIJ_GROUP_ID);
