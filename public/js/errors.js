@@ -48,6 +48,7 @@
     longhe_base_point_required: "龙河校区基准点不能删除。",
     one_default_base_point_required: "请保留且只设置一个默认基准点。",
     invalid_encoding: "文本编码异常，请重新输入。",
+    duplicate_maij_place_id: "多家机厅使用了同一 MaiJ 编号，请核对 JSON 数据。",
     duplicate_arcade_id: "机厅数据存在重复编号。",
     not_found: "请求的内容不存在。",
     weather_not_configured: "天气服务尚未配置百度地图 AK。",

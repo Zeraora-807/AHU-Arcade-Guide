@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const { test } = require("node:test");
-const { parseCardUpdate, mergeArcadeNames } = require("../src/services/cards");
+const { parseCardUpdate, mergeArcadeNames, createCardService, planArcadeSync } = require("../src/services/cards");
 
 test("card updates distinguish explicit zero from absent or invalid counts", () => {
   for (const count of [null, undefined, false, true, [], {}, "", " ", -1, 1.5, 1000]) {
@@ -130,4 +130,60 @@ test("partial city sync preserves local IDs and details and is repeatable", () =
   assert.equal(result[2].updatedBy, "admin");
   assert.deepEqual(mergeArcadeNames(result, records, "admin"), result);
   assert.deepEqual(mergeArcadeNames(local, [], "admin"), local);
+});
+
+
+function service() {
+  return createCardService({ cardCache: new Map(), cardQueryAttempts: new Map() });
+}
+
+test("sync links explicit place identifiers without changing local IDs or comments", () => {
+  const existing = [{ id: "comments", name: "Club", address: "West", note: "local" }];
+  const records = service().extractPlaceRecords({
+    updatedPlaces: [{ place: { name: " club ", placeId: 23, address: "West" } },
+                    { name: "East", place_id: "24" }, { name: "Annex", id: 77 }]
+  });
+  const { arcades, linkedCount, review } = planArcadeSync(existing, records, "admin");
+  assert.equal(linkedCount, 1);
+  assert.deepEqual(review, []);
+  assert.deepEqual(arcades[0], { ...existing[0], maijPlaceId: "23" });
+  assert.equal(arcades[1].maijPlaceId, "24");
+  assert.equal(arcades[2].maijPlaceId, undefined);
+  assert.equal(existing[0].maijPlaceId, undefined);
+  assert.deepEqual(planArcadeSync(arcades, records, "admin"), { arcades, linkedCount: 0, review: [] });
+});
+
+test("renames, ambiguous IDs and same-name locations are flagged without changes", () => {
+  const existing = [{ id: "local", name: "Club", maijPlaceId: "12", address: "North" }];
+  for (const places of [
+    [{ name: "Renamed", placeId: 12 }],
+    [{ name: "Club", placeId: 13 }],
+    [{ name: "Club", address: "South" }],
+    [{ name: "Plaza", address: "North" }, { name: " plaza ", address: "South" }],
+    [{ name: "Plaza", placeId: 9 }, { name: "Plaza", placeId: 8 }],
+    [{ name: "West", placeId: 9 }, { name: "East", placeId: 9 }]
+  ]) {
+    const records = service().extractPlaceRecords({ updatedPlaces: places });
+    const plan = planArcadeSync(existing, records, "admin");
+    assert.deepEqual(plan.arcades, existing);
+    assert.ok(plan.review.length > 0);
+  }
+});
+
+test("local duplicates require review and independent records still sync", () => {
+  const local = [{ id: "a", name: "Club" }, { id: "b", name: " CLUB " }];
+  const records = [{ name: "club", maijPlaceId: "2" }, { name: "other club" }];
+  const { arcades, review } = planArcadeSync(local, records, "admin");
+  assert.deepEqual(arcades.slice(0, 2), local);
+  assert.deepEqual(review, ["club"]);
+  assert.equal(arcades[2].name, "other club");
+});
+
+test("cached counts cannot cross local IDs or survive a rename", () => {
+  const cards = service();
+  const original = { id: "first", name: "Club" };
+  cards.saveCardCache(original, { cardCount: 6 });
+  assert.equal(cards.getCached(original).cardCount, 6);
+  assert.equal(cards.getCached({ id: "second", name: "Club" }), null);
+  assert.equal(cards.getCached({ id: "first", name: "Renamed" }), null);
 });
