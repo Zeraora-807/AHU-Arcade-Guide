@@ -571,6 +571,7 @@ function sanitizeArcade(input) {
   return {
     id: String(input.id || crypto.randomUUID()).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) || crypto.randomUUID(),
     name,
+    ...(placeId(input.maijPlaceId) ? { maijPlaceId: placeId(input.maijPlaceId) } : {}),
     kind: input.kind === "other" ? "other" : "arcade",
     district: String(input.district || "").trim().slice(0, 40),
     address,
@@ -887,7 +888,7 @@ function maybeUpgradePassword(user, plainPassword) {
   writeJsonFile(USERS_FILE, store);
 }
 
-const { createCardService, parseCardUpdate, mergeArcadeNames } = require("./services/cards");
+const { createCardService, parseCardUpdate, matchVenues, planArcadeSync, placeId } = require("./services/cards");
 const {
   cardCount,
   extractCardBreakdown,
@@ -909,6 +910,19 @@ function cardCooldownError(res, error, retryAfter) {
   }, { "Retry-After": String(retryAfter) });
 }
 
+function cacheMatchedCards(arcades, records) {
+  const { matches, review } = matchVenues(arcades, records);
+  if (review.length) {
+    const ambiguous = new Set(review.map(name => name.trim().toLowerCase()));
+    for (const item of arcades) {
+      if (ambiguous.has(item.name.trim().toLowerCase())) cardCache.delete(item.id);
+    }
+  }
+  for (const { record, item } of matches) {
+    if (record.hasCardData && item && isCardArcade(item)) saveCardCache(item, record.breakdown);
+  }
+}
+
 async function queryAllCardData({ forceBulk = false } = {}) {
   const localArcades = readArcades().filter(isCardArcade);
   const cachedRecords = localArcades.map((item) => {
@@ -925,10 +939,7 @@ async function queryAllCardData({ forceBulk = false } = {}) {
   const bulkRecords = extractPlaceRecords(bulk);
   console.log("MaiJ all-card response parsed", { records: bulkRecords.length, forceBulk });
   if (bulkRecords.length) {
-    bulkRecords.forEach((record) => {
-      const local = localArcades.find((item) => item.name.trim().toLowerCase() === record.name.toLowerCase());
-      if (record.hasCardData) saveCardCache(local || { name: record.name }, record.breakdown);
-    });
+    if (!forceBulk) cacheMatchedCards(readArcades(), bulkRecords);
     return { records: bulkRecords, cached: false };
   }
   if (forceBulk) throw new Error("card_sync_failed");
@@ -1150,12 +1161,13 @@ async function handleApi(req, res, url) {
     try {
       const result = await queryAllCardData({ forceBulk: true });
       const existing = readArcades();
-      const arcades = mergeArcadeNames(existing, result.records, session.username);
+      const { arcades, linkedCount, review } = planArcadeSync(existing, result.records, session.username);
       const syncedCount = arcades.length - existing.length;
       const removedCount = 0;
-      if (syncedCount) writeArcades(arcades);
-      appendAudit({ actor: session.username, action: "sync_arcade_names", syncedCount, removedCount, cached: result.cached });
-      return json(res, 200, { arcades, syncedCount, removedCount, cached: result.cached });
+      if (syncedCount || linkedCount) writeArcades(arcades);
+      cacheMatchedCards(arcades, result.records);
+      appendAudit({ actor: session.username, action: "sync_arcade_names", syncedCount, linkedCount, reviewCount: review.length, removedCount, cached: result.cached });
+      return json(res, 200, { arcades, syncedCount, linkedCount, review, removedCount, cached: result.cached });
     } catch (error) {
       console.error("MaiJ arcade-name sync failed:", error.message);
       return json(res, 502, { error: error.message || "card_query_failed" });
@@ -1521,7 +1533,10 @@ async function handleApi(req, res, url) {
     try {
       next = body.map((item) => ({ ...sanitizeArcade(item), updatedBy: session.username }));
       const ids = new Set();
+      const places = new Set();
       for (const item of next) {
+        if (item.maijPlaceId && places.has(item.maijPlaceId)) throw new Error("duplicate_maij_place_id");
+        if (item.maijPlaceId) places.add(item.maijPlaceId);
         if (ids.has(item.id)) throw new Error("duplicate_arcade_id");
         ids.add(item.id);
       }
@@ -1529,6 +1544,7 @@ async function handleApi(req, res, url) {
       return json(res, 400, { error: error.message || "invalid_arcade" });
     }
     writeArcades(next);
+    cardCache.clear();
     appendAudit({
       actor: session.username,
       action: "save_arcades",

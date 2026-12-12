@@ -16,16 +16,84 @@ function isValidMaiJVenueName(name) {
   ]).has(normalized);
 }
 
-// The city response may be partial. Existing IDs link comments to local metadata.
-function mergeArcadeNames(existing, records, username) {
-  const names = new Set(existing.map((item) => String(item.name || "").trim().toLowerCase()));
-  const arcades = [...existing];
+function placeId(value) {
+  if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) return String(value);
+  if (typeof value !== "string") return "";
+  const id = value.trim();
+  return /^[a-zA-Z0-9_-]{1,96}$/.test(id) && id !== "0" ? id : "";
+}
+
+function venueKey(name) {
+  return String(name || "").trim().toLowerCase();
+}
+
+// Keep ambiguous records out of both name sync and the shared count cache.
+// A generic "id" may refer to a card update rather than the venue itself.
+function matchVenues(existing, records) {
+  const local = new Map();
+  const owners = new Map();
+  const incoming = new Map();
+  const conflicts = new Set();
+  for (const item of existing) {
+    const key = venueKey(item.name);
+    if (local.has(key)) conflicts.add(key);
+    local.set(key, item);
+    const id = placeId(item.maijPlaceId);
+    if (id && owners.has(id)) {
+      conflicts.add(key);
+      conflicts.add(owners.get(id));
+    }
+    if (id) owners.set(id, key);
+  }
+
   for (const record of records) {
-    const name = String(record.name || "").trim();
-    const key = name.toLowerCase();
-    if (!isValidMaiJVenueName(name) || names.has(key)) continue;
-    names.add(key);
-    arcades.push({
+    if (typeof record?.name !== "string") continue;
+    const key = venueKey(record.name);
+    if (!key || (!local.has(key) && !isValidMaiJVenueName(key))) continue;
+    const item = local.get(key);
+    const previous = incoming.get(key);
+    const id = placeId(record.maijPlaceId);
+    const address = venueKey(record.address);
+    if (id && owners.has(id) && owners.get(id) !== key) {
+      conflicts.add(key);
+      conflicts.add(owners.get(id));
+    }
+    if (id) owners.set(id, key);
+    for (const other of [item, previous]) {
+      if (!other) continue;
+      if (id && other.maijPlaceId && placeId(other.maijPlaceId) !== id) conflicts.add(key);
+      if (address && other.address && venueKey(other.address) !== address) conflicts.add(key);
+    }
+    incoming.set(key, {
+      ...(previous?.hasCardData ? previous : record),
+      name: previous?.name || record.name.trim(),
+      maijPlaceId: id || previous?.maijPlaceId || "",
+      address: address || previous?.address || ""
+    });
+  }
+
+  const matches = [];
+  const review = [];
+  for (const [key, record] of incoming) {
+    if (conflicts.has(key)) review.push(record.name);
+    else matches.push({ record, item: local.get(key) });
+  }
+  return { matches, review };
+}
+
+// The city response may be partial. Existing IDs link comments to local metadata.
+function planArcadeSync(existing, records, username) {
+  const { matches, review } = matchVenues(existing, records);
+  const links = new Map();
+  const additions = [];
+  for (const { record, item } of matches) {
+    const { name, maijPlaceId } = record;
+    if (item) {
+      if (!item.maijPlaceId && maijPlaceId && item.kind !== "other") links.set(item, maijPlaceId);
+      continue;
+    }
+    additions.push({
+      ...(maijPlaceId ? { maijPlaceId } : {}),
       id: `arcade-${crypto.randomUUID()}`,
       name,
       kind: "arcade",
@@ -45,7 +113,12 @@ function mergeArcadeNames(existing, records, username) {
       updatedAt: new Date().toISOString()
     });
   }
-  return arcades;
+  const arcades = existing.map(item => links.has(item) ? { ...item, maijPlaceId: links.get(item) } : item);
+  return { arcades: arcades.concat(additions), linkedCount: links.size, review };
+}
+
+function mergeArcadeNames(existing, records, username) {
+  return planArcadeSync(existing, records, username).arcades;
 }
 
 function parseCardUpdate(body) {
@@ -208,19 +281,14 @@ function createCardService({ cardCache, cardQueryAttempts }) {
     });
   }
 
-  function cacheKeyForName(name) {
-    return `name:${String(name || "").trim().toLowerCase()}`;
-  }
-
   function isFresh(entry) {
     return Boolean(entry && Date.now() - entry.cachedAt <= CARD_CACHE_TTL_MS);
   }
 
   function getCached(item) {
     const direct = cardCache.get(item.id);
-    if (isFresh(direct)) return direct;
-    const byName = cardCache.get(cacheKeyForName(item.name));
-    return isFresh(byName) ? byName : null;
+    if (isFresh(direct) && venueKey(direct.placeName) === venueKey(item.name)) return direct;
+    return null;
   }
 
   function saveCardCache(item, breakdown) {
@@ -233,13 +301,11 @@ function createCardService({ cardCache, cardQueryAttempts }) {
       cachedAtIso: new Date().toISOString()
     };
     if (item.id) cardCache.set(item.id, entry);
-    if (entry.placeName) cardCache.set(cacheKeyForName(entry.placeName), entry);
     return entry;
   }
 
   function extractPlaceRecords(value) {
     const records = [];
-    const seen = new Set();
     const venueListKeys = new Set([
       "data", "result", "places", "place", "placelist", "items", "list",
       "arcades", "venues", "locations", "updatedplaces", "nonupdatedplaceswithannouncements"
@@ -247,20 +313,22 @@ function createCardService({ cardCache, cardQueryAttempts }) {
     function addRecord(node, fromVenueList = false) {
       if (!node || typeof node !== "object" || Array.isArray(node)) return;
       const place = node.place && typeof node.place === "object" ? node.place : node;
-      const name = String(place.name || place.placeName || place.place_name || place.arcadeName || place.shopName || "").trim();
+      const rawName = place.name || place.placeName || place.place_name || place.arcadeName || place.shopName;
+      const name = typeof rawName === "string" ? rawName.trim() : "";
       const hasCardData = Array.isArray(place.placeGames) || place.cardCount !== undefined;
       if (!name || (!fromVenueList && !hasCardData)) return;
-      const key = name.toLowerCase();
-      if (seen.has(key)) return;
-      seen.add(key);
-      records.push({ name, hasCardData, breakdown: extractCardBreakdown(place) });
+      records.push({
+        name, hasCardData, breakdown: extractCardBreakdown(place),
+        maijPlaceId: placeId(place.placeId ?? place.place_id),
+        address: typeof place.address === "string" ? place.address.trim() : ""
+      });
     }
     function visit(node, depth = 0, fromVenueList = false) {
       if (!node || depth > 4) return;
       if (Array.isArray(node)) {
         node.forEach((item) => {
-          addRecord(item, fromVenueList);
-          if (!fromVenueList) visit(item, depth + 1, false);
+          if (fromVenueList) addRecord(item, true);
+          else visit(item, depth + 1, false);
         });
         return;
       }
@@ -301,4 +369,4 @@ function createCardService({ cardCache, cardQueryAttempts }) {
   };
 }
 
-module.exports = { createCardService, parseCardUpdate, mergeArcadeNames };
+module.exports = { createCardService, parseCardUpdate, mergeArcadeNames, matchVenues, planArcadeSync, placeId };

@@ -724,7 +724,7 @@ removeArcadeImageBtn?.addEventListener("click", () => {
 document.querySelector("#addBtn").addEventListener("click", addArcade);
 
 syncArcadesBtn?.addEventListener("click", async () => {
-  if (!window.confirm("同步只新增机厅，保留已保存的资料。未保存的编辑会被刷新，继续吗？")) return;
+  if (!window.confirm("同步会新增机厅、关联明确的 MaiJ 编号，保留已保存的资料。未保存的编辑会被刷新，继续吗？")) return;
   syncArcadesBtn.disabled = true;
   syncArcadesBtn.textContent = "同步中…";
   try {
@@ -734,7 +734,8 @@ syncArcadesBtn?.addEventListener("click", async () => {
     renderList();
     renderForm();
     syncJsonFromState();
-    saveMsg.textContent = `同步完成：新增 ${result.syncedCount || 0} 家，已保留原有机厅及资料。`;
+    const review = result.review?.length ? ` 已跳过待核对的名称：${result.review.join("、")}。` : "";
+    saveMsg.textContent = `同步完成：新增 ${result.syncedCount || 0} 家，关联 ${result.linkedCount || 0} 家。${review}`;
   } catch (error) {
     saveMsg.textContent = humanizeApiError(error.message);
   } finally {
